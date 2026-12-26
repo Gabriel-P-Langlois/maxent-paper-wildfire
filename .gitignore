@@ -1,0 +1,25 @@
+# Operating system files, editor backups and notebook checkpoints
+.DS_Store
+Thumbs.db
+*.asv
+*~
+*.bak
+.ipynb_checkpoints/
+__pycache__/
+
+# Local inputs, settings and related projects
+/LOCAL_DATA/
+/smlfire1.0/
+/SEASFire/
+/clim_fire_freq_12km_w2020_data.h5
+/data/clim_fire_freq_12km_w2020_data.h5
+/data/local/
+/local_settings.m
+
+# Generated results and local working notes
+/data/generated_data/
+/results/generated/
+/maxent_reference/
+/_plan_for_repo.md
+/note_for_ai.txt
+/maxent_inventory_and_script_review.md
