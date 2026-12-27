@@ -1,8 +1,8 @@
 function [mat_annual,pprior,Ed,n0,n1,name_features,...
     ind_nan_months,groups] = prepare_wildfire_data(file,priorFile)
 %PREPARE_WILDFIRE_DATA Prepare features and probabilities for the wildfire fits.
-%   With no arguments, read data/local/clim_fire_freq_12km_w2020_data.h5
-%   and data/pred_fire_masked_prob_all_mons.h5 from the repository root.
+%   With no arguments, use wildfire_input_paths. The climate file defaults
+%   to data/local/ and local_settings.m can override that directory.
 %   Alternatively, file and priorFile specify the two HDF5 paths in order.
 %   mat_annual is the n-by-35 matrix A of scaled monthly features averaged
 %   over years. pprior is the n-by-1 prior over retained cell-months.
@@ -14,9 +14,7 @@ function [mat_annual,pprior,Ed,n0,n1,name_features,...
 
 %% Data extraction
 if nargin == 0
-    root = fileparts(fileparts(fileparts(mfilename('fullpath'))));
-    file = fullfile(root,'data','local','clim_fire_freq_12km_w2020_data.h5');
-    priorFile = fullfile(root,'data','pred_fire_masked_prob_all_mons.h5');
+    [file,priorFile] = wildfire_input_paths;
 elseif nargin ~= 2
     error('Specify both HDF5 files or neither.');
 end

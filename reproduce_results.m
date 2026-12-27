@@ -22,16 +22,9 @@ cleanup = onCleanup(@() restoreSession(previousFolder,previousPath,previousDiary
 diary(fullfile(out,'run.log'));
 try
     fprintf('MATLAB %s, %s\nOutput: %s\n',version,char(datetime('now')),out);
-    inputs = {fullfile(root,'data','local','clim_fire_freq_12km_w2020_data.h5'), ...
-              fullfile(root,'data','pred_fire_masked_prob_all_mons.h5')};
-    for k = 1:numel(inputs)
-        fprintf('Input: %s\n',inputs{k});
-        if ~isfile(inputs{k})
-            error('maxent:MissingInput','Missing input: %s',inputs{k});
-        end
-    end
-
     install;
+    verify_wildfire_inputs;
+
     fits = fullfile(root,'results','1_fits');
     addpath(fits);
     % The scripts save relative to the working directory.
@@ -71,5 +64,7 @@ function restoreSession(folder,oldPath,oldDiary,oldFile)
 diary off
 cd(folder);
 path(oldPath);
-set(0,'DiaryFile',oldFile,'Diary',oldDiary);
+if strcmp(oldDiary,'on')
+    diary(oldFile);
+end
 end

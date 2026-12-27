@@ -4,7 +4,7 @@ MATLAB code for [Efficient first-order algorithms for large-scale, non-smooth ma
 
 ## Solve a two-cell problem
 
-Start MATLAB in the repository root. The [example](examples/maxent_example.m) and [tests](tests/test_maxent.m) use double precision and require no wildfire data. The [installer](install.m) adds the source and example directories to the current MATLAB session.
+Start MATLAB in the repository root. The [example](examples/maxent_example.m) and [tests](tests/test_maxent.m) use double precision and require no wildfire data. The [installer](install.m) adds the root, source and example directories to the current MATLAB session.
 
 ```matlab
 install
@@ -41,7 +41,9 @@ The corresponding probabilities are proportional to $p_{\mathrm{prior}}(j)\exp((
 
 ## Run the current wildfire fits
 
-1. Download `clim_fire_freq_12km_w2020_data.h5` from [Zenodo record 7277980](https://zenodo.org/records/7277980). Create `data/local/` and put the unscaled file there.
+The [input inventory](data/README.md) and [manifest](data/manifest.csv) list sources, file sizes and checksums.
+
+1. Download `clim_fire_freq_12km_w2020_data.h5` from [Zenodo record 7277980](https://zenodo.org/records/7277980). Create `data/local/` and put the unscaled file there. If you already have the file, create `local_settings.m` in the repository root with a line such as `dataDir = '../wildfire-data';`. Use an absolute path or a path relative to the repository root. Git ignores this setting.
 2. Keep the supplied prior at [data/pred_fire_masked_prob_all_mons.h5](data/pred_fire_masked_prob_all_mons.h5). The [loader](src/data_processing/prepare_wildfire_data.m) reads one year at a time and converts the inputs to double before combining them.
 3. From the repository root in MATLAB, run
 
@@ -49,7 +51,7 @@ The corresponding probabilities are proportional to $p_{\mathrm{prior}}(j)\exp((
 out = reproduce_results;
 ```
 
-The [entry point](reproduce_results.m) checks both paths before running the [fit scripts](results/1_fits/) in sequence.
+The [entry point](reproduce_results.m) checks both files against the byte counts and SHA-256 checksums in the manifest before starting the [fit scripts](results/1_fits/). It logs any failure and stops. Run [`verify_wildfire_inputs`](verify_wildfire_inputs.m) from the repository root to check the inputs without starting a fit.
 
 | Model | Solver | Script |
 | --- | --- | --- |
@@ -61,4 +63,4 @@ These scripts use the original 231-point path, including the initial pair, with 
 
 Each call creates a new directory under `results/generated/` and prints its path. The directory contains `run.log` and a text copy of each script started, including its settings. A missing input or failed fit stops the run and records the error in the log. Earlier runs remain in their own directories.
 
-The scripts write MAT files in `fullfile(out,'data','generated_data')`. The filename prefixes identify the regularization parameters (`reg_path_`), probabilities with missing cells restored (`p_sol_`), coefficients (`w_sol_`), and first active path column for each group (`threshold_vals_`). A zero index means the group never entered. The [plotting notebook](results/figures/prob_plot_script.ipynb) is separate from the MATLAB run.
+The scripts write MAT files in `fullfile(out,'data','generated_data')`. The filename prefixes identify the regularization parameters (`reg_path_`), probabilities with missing cells restored (`p_sol_`), coefficients (`w_sol_`), and first active path column for each group (`threshold_vals_`). A zero index means the group never entered. The [plotting notebook](results/figures/prob_plot_script.ipynb) is separate from the MATLAB run. See the [plotting inputs](data/README.md#plotting-inputs) for the external fire list and map layers and the [saved MATLAB inputs](data/README.md#saved-matlab-inputs) for the files needed to regenerate the figures.
