@@ -9,8 +9,8 @@ t,A,tau,sigma,theta,Ed,max_iters,tol)
 %   pprior is the n-by-1 vector of prior probabilities.
 %   tau and sigma are the primal and dual step sizes. theta controls
 %   extrapolation. All three update after each iteration.
-%   max_iters caps the iteration count. tol is the relative tolerance
-%   in the stopping test, which starts at iteration 40.
+%   max_iters caps the iteration count. From iteration 40, tol bounds
+%   both the scaled subgradient error and the Gibbs L1 error.
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector from the last primal update.
 %   num_iters counts completed iterations.
@@ -36,10 +36,9 @@ while (flag_convergence)
     tmp2 = (pplus.'*A).' - Ed;
     wplus = proximal_operator_inf(w_in-sigma*tmp2,sigma*t);
 
-    % Convergence check -- Check that the optimality condition of the
-    % elastic net penalty is satisfied after enough iterations
+    % Check both optimality conditions at (wplus,pplus).
     flag_convergence = ~convergence_criterion_inf(num_iters,max_iters,...
-            t,tmp2,tol);
+            t,tmp2,tol,wplus,pplus,A,pprior);
 
     % Increment parameters
     theta = 1/sqrt(1+tau); tau = theta*tau; sigma = sigma/theta;

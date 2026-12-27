@@ -45,7 +45,7 @@ Cell 5 uses the following MAT files to generate monthly NetCDF maps. Cells 23 an
 | `threshold_vals_` | `ind_threshold_groups` | Elastic nets and group lasso |
 | `w_sol_` | `sol_w` | Elastic nets |
 
-The elastic net filenames use `alpha=0.95`, `alpha=0.4`, `alpha=0.15` or `alpha=0.05`. The other models use `nogl` and `linf`. The suffix is `,min_path=0.05.mat`. The current scripts save files under `data/generated_data/` inside each run directory. The six verified 141-point fits are still pending.
+The elastic net filenames use `alpha=0.95`, `alpha=0.4`, `alpha=0.15` or `alpha=0.05`. The other models use `nogl` and `linf`. The suffix is `,min_path=0.05.mat`. The entry point `reproduce_results` saves each fit under `data/generated_data/<model>_<solver>_<grid size>/` inside a new run directory. For example, `nogl_npdhg_141/run_info.mat` stores the grid, iteration counts and stopping reasons for the group lasso fit. The infinity-norm coefficient and threshold filenames retain the original `linf=` prefix before the comma.
 
 The notebook still uses the original `../gpl_analysis/` and `../sav_files/` paths for saved solutions and NetCDF files. The map inputs above do not suffice to regenerate every figure.
 

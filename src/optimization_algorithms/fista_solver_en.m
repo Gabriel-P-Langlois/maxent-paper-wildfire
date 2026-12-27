@@ -7,8 +7,8 @@ function [w_out,p_out,num_iters] = fista_solver_en(w_in,pprior,t,...
 %   pprior is the n-by-1 vector of prior probabilities.
 %   alpha is the elastic net mixing parameter in [0,1].
 %   tau is the step size. Set mu = (1-alpha)*t and q = tau*mu/(1+tau*mu).
-%   max_iters caps the iteration count. tol is the relative tolerance
-%   in the stopping test, which starts at iteration 40.
+%   max_iters caps the iteration count. From iteration 40, tol bounds
+%   both the scaled subgradient error and the Gibbs L1 error.
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector at the last extrapolated point.
 %   num_iters counts completed iterations.
@@ -43,10 +43,9 @@ function [w_out,p_out,num_iters] = fista_solver_en(w_in,pprior,t,...
         % Compute the EN proximal operator
         wplus = proximal_operator_en(yk - tau*(tmp),t*tau,alpha);
 
-        % Convergence check -- Check that the optimality condition of the
-        % elastic net penalty is satisfied after enough iterations
+        % Check both optimality conditions at (wplus,pplus).
         flag_convergence = ~convergence_criterion_en(num_iters,...
-            max_iters,t,alpha,wplus,tmp,tol);
+            max_iters,t,alpha,wplus,tmp,tol,pplus,A,pprior);
 
         % Increment
         tk = tkplus;

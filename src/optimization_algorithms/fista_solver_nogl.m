@@ -8,8 +8,8 @@ function [w_out,p_out,num_iters] = fista_solver_nogl(w_in,pprior,t,groups,...
 %   groups is a 2-by-G cell array (G >= 2) with names in row 1 and
 %   disjoint feature index sets covering 1:m in row 2.
 %   tau is the step size. Set mu = q = 0 for this penalty.
-%   max_iters caps the iteration count. tol is the relative tolerance
-%   in the stopping test, which starts at iteration 40.
+%   max_iters caps the iteration count. From iteration 40, tol bounds
+%   both the scaled subgradient error and the Gibbs L1 error.
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector at the last extrapolated point.
 %   num_iters counts completed iterations.
@@ -44,10 +44,9 @@ function [w_out,p_out,num_iters] = fista_solver_nogl(w_in,pprior,t,groups,...
         % Compute the non-overlapping group lasso proximal operator
         wplus = proximal_operator_nogl(yk - tau*(tmp),t*tau,groups);
 
-        % Convergence check -- Check that the optimality condition of the
-        % elastic net penalty is satisfied after enough iterations
+        % Check both optimality conditions at (wplus,pplus).
         flag_convergence = ~convergence_criterion_nogl(num_iters,max_iters,...
-                t,groups,tmp,tol);
+                t,groups,tmp,tol,wplus,pplus,A,pprior);
 
         % Increment
         tk = tkplus;

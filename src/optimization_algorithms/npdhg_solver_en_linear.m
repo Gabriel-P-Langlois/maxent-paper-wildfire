@@ -8,8 +8,8 @@ function [w_out,p_out,num_iters] = npdhg_solver_en_linear(w_in,pprior,...
 %   alpha is the elastic net mixing parameter in [0,1].
 %   tau and sigma are the primal and dual step sizes. theta controls
 %   extrapolation. All three stay fixed.
-%   max_iters caps the iteration count. tol is the relative tolerance
-%   in the stopping test, which starts at iteration 40.
+%   max_iters caps the iteration count. From iteration 40, tol bounds
+%   both the scaled subgradient error and the Gibbs L1 error.
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector from the last primal update.
 %   num_iters counts completed iterations.
@@ -39,11 +39,9 @@ function [w_out,p_out,num_iters] = npdhg_solver_en_linear(w_in,pprior,...
         % Compute the EN proximal operator
         wplus = proximal_operator_en(w_in-sigma*tmp2,sigma*t,alpha);
     
-        % Convergence check -- Check that the optimality condition of the
-        % elastic net penalty is satisfied after enough iterations
-        %display(norm((1-alpha)*t*wplus + tmp2,inf) - alpha*t*(1+tol))
+        % Check both optimality conditions at (wplus,pplus).
         flag_convergence = ~convergence_criterion_en(num_iters,...
-            max_iters,t,alpha,wplus,tmp2,tol);
+            max_iters,t,alpha,wplus,tmp2,tol,pplus,A,pprior);
     
         % Increment variables
         wminus = w_in; w_in = wplus;

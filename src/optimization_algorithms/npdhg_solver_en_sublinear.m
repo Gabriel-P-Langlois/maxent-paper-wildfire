@@ -8,8 +8,8 @@ t,alpha,A,tau,sigma,theta,Ed,max_iters,tol)
 %   alpha is the elastic net mixing parameter in [0,1].
 %   tau and sigma are the primal and dual step sizes. theta controls
 %   extrapolation. All three update after each iteration.
-%   max_iters caps the iteration count. tol is the relative tolerance
-%   in the stopping test, which starts at iteration 40.
+%   max_iters caps the iteration count. From iteration 40, tol bounds
+%   both the scaled subgradient error and the Gibbs L1 error.
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector from the last primal update.
 %   num_iters counts completed iterations.
@@ -37,10 +37,9 @@ while (flag_convergence)
     % Compute the EN proximal operator
     wplus = proximal_operator_en(w_in-sigma*tmp2,sigma*t,alpha);
 
-    % Convergence check -- Check that the optimality condition of the
-    % elastic net penalty is satisfied after enough iterations
+    % Check both optimality conditions at (wplus,pplus).
     flag_convergence = ~convergence_criterion_en(num_iters,...
-        max_iters,t,alpha,wplus,tmp2,tol);
+        max_iters,t,alpha,wplus,tmp2,tol,pplus,A,pprior);
 
     % Increment parameters
     theta = 1/sqrt(1+tau); tau = theta*tau; sigma = sigma/theta;

@@ -6,8 +6,8 @@ function [w_out,p_out,num_iters] = fista_solver_inf(w_in,pprior,t,...
 %   vector. t > 0 is the regularization parameter.
 %   pprior is the n-by-1 vector of prior probabilities.
 %   tau is the step size. Set mu = q = 0 for this penalty.
-%   max_iters caps the iteration count. tol is the relative tolerance
-%   in the stopping test, which starts at iteration 40.
+%   max_iters caps the iteration count. From iteration 40, tol bounds
+%   both the scaled subgradient error and the Gibbs L1 error.
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector at the last extrapolated point.
 %   num_iters counts completed iterations.
@@ -42,10 +42,9 @@ function [w_out,p_out,num_iters] = fista_solver_inf(w_in,pprior,t,...
         % Compute the linf proximal operator
         wplus = proximal_operator_inf(yk - tau*(tmp),t*tau);
 
-        % Convergence check -- Check that the optimality condition of the
-        % elastic net penalty is satisfied after enough iterations
+        % Check both optimality conditions at (wplus,pplus).
         flag_convergence = ~convergence_criterion_inf(num_iters,max_iters,...
-                t,tmp,tol);
+                t,tmp,tol,wplus,pplus,A,pprior);
 
         % Increment
         tk = tkplus;

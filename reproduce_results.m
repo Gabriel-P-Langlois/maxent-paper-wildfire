@@ -1,8 +1,8 @@
 function out = reproduce_results
-%REPRODUCE_RESULTS Run the three wildfire scripts with their current settings.
+%REPRODUCE_RESULTS Run the six wildfire fits with NPDHG.
 %   out = reproduce_results creates a new directory in results/generated.
-%   The run log and script settings are in out. The scripts write their
-%   MAT files to data/generated_data inside out.
+%   The run log and fit settings are in out. The drivers write their
+%   MAT files to separate folders under data/generated_data inside out.
 
 root = fileparts(mfilename('fullpath'));
 parent = fullfile(root,'results','generated');
@@ -14,55 +14,53 @@ out = tempname(parent);
 assert(ok && isempty(msg),'Could not create a new run directory at %s.',out);
 fprintf('Run directory: %s\n',out);
 
-previousFolder = pwd;
 previousPath = path;
 previousDiary = get(0,'Diary');
 previousFile = get(0,'DiaryFile');
-cleanup = onCleanup(@() restoreSession(previousFolder,previousPath,previousDiary,previousFile));
+cleanup = onCleanup(@() restoreSession(previousPath,previousDiary,previousFile));
 diary(fullfile(out,'run.log'));
 try
     fprintf('MATLAB %s, %s\nOutput: %s\n',version,char(datetime('now')),out);
     install;
-    verify_wildfire_inputs;
-
+    [D,reg_path] = wildfire_fit_inputs;
+    folder = fullfile(out,'data','generated_data');
+    mkdir(folder);
     fits = fullfile(root,'results','1_fits');
-    addpath(fits);
-    % The scripts save relative to the working directory.
-    mkdir(fullfile(out,'data','generated_data'));
-    cd(out);
-    scripts = {'script_maxent_en','script_maxent_nogl','script_maxent_inf'};
-    for k = 1:numel(scripts)
-        name = scripts{k};
+    % Keep the driver options and the shared path settings with the run.
+    copyfile(fullfile(root,'reproduce_results.m'),fullfile(out,'reproduce_results.txt'));
+    copyfile(fullfile(fits,'wildfire_fit_inputs.m'),fullfile(out,'wildfire_fit_inputs.txt'));
+    copyfile(fullfile(fits,'fit_wildfire_path.m'),fullfile(out,'fit_wildfire_path.txt'));
+
+    drivers = {@script_maxent_en,@script_maxent_nogl,@script_maxent_inf};
+    for k = 1:numel(drivers)
+        name = func2str(drivers{k});
         source = fullfile(fits,[name '.m']);
-        assert(strcmp(which(name),source),'Unexpected script on path: %s',name);
-        % Keep the exact driver options and parameter definitions for this run.
+        assert(strcmp(which(name),source),'Unexpected driver on path: %s',name);
         copyfile(source,fullfile(out,[name '.txt']));
-        fprintf('START %s\n',name);
-        runFit(name);
-        fprintf('FINISHED %s\n',name);
     end
-    fprintf('Saved results in %s\n',fullfile(out,'data','generated_data'));
+
+    for alpha = [0.95 0.40 0.15 0.05]
+        fprintf('START elastic net alpha=%g, NPDHG\n',alpha);
+        fit = script_maxent_en(D,reg_path,'npdhg',alpha);
+        save_wildfire_fit(folder,fit,D.mask);
+        clear fit
+    end
+    fprintf('START group lasso, NPDHG\n');
+    fit = script_maxent_nogl(D,reg_path,'npdhg');
+    save_wildfire_fit(folder,fit,D.mask);
+    clear fit
+    fprintf('START infinity norm, NPDHG\n');
+    fit = script_maxent_inf(D,reg_path,'npdhg');
+    save_wildfire_fit(folder,fit,D.mask);
+    fprintf('Saved results in %s\n',folder);
 catch err
     fprintf('FAILED %s\n',getReport(err,'extended','hyperlinks','off'));
     rethrow(err);
 end
 end
 
-function runFit(name)
-% Give each script a separate workspace without changing its working folder.
-switch name
-    case 'script_maxent_en'
-        script_maxent_en
-    case 'script_maxent_nogl'
-        script_maxent_nogl
-    case 'script_maxent_inf'
-        script_maxent_inf
-end
-end
-
-function restoreSession(folder,oldPath,oldDiary,oldFile)
+function restoreSession(oldPath,oldDiary,oldFile)
 diary off
-cd(folder);
 path(oldPath);
 if strcmp(oldDiary,'on')
     diary(oldFile);

@@ -4,7 +4,7 @@ MATLAB code for [Efficient first-order algorithms for large-scale, non-smooth ma
 
 ## Solve a two-cell problem
 
-Start MATLAB in the repository root. The [example](examples/maxent_example.m) and [tests](tests/test_maxent.m) use double precision and require no wildfire data. The [installer](install.m) adds the root, source and example directories to the current MATLAB session.
+Start MATLAB in the repository root. The [example](examples/maxent_example.m) and [tests](tests/test_maxent.m) use double precision and require no wildfire data. The [installer](install.m) adds the root, source, example and fitting directories to the current MATLAB session.
 
 ```matlab
 install
@@ -51,16 +51,26 @@ The [input inventory](data/README.md) and [manifest](data/manifest.csv) list sou
 out = reproduce_results;
 ```
 
-The [entry point](reproduce_results.m) checks both files against the byte counts and SHA-256 checksums in the manifest before starting the [fit scripts](results/1_fits/). It logs any failure and stops. Run [`verify_wildfire_inputs`](verify_wildfire_inputs.m) from the repository root to check the inputs without starting a fit.
+The [entry point](reproduce_results.m) checks both files against the byte counts and SHA-256 checksums in the manifest and prepares the data once for the three [fit drivers](results/1_fits/). It logs any failure and stops. Run [`verify_wildfire_inputs`](verify_wildfire_inputs.m) from the repository root to check the inputs without starting a fit.
 
-| Model | Solver | Script |
+| Model | Solver | Driver |
 | --- | --- | --- |
-| Elastic net, $\alpha=0.95$ | NPDHG | `script_maxent_en.m` |
+| Elastic net, $\alpha=0.95, 0.40, 0.15, 0.05$ | NPDHG | `script_maxent_en.m` |
 | Non-overlapping group lasso | NPDHG | `script_maxent_nogl.m` |
-| Infinity norm | FISTA | `script_maxent_inf.m` |
+| Infinity norm | NPDHG | `script_maxent_inf.m` |
 
-These scripts use the original 231-point path, including the initial pair, with tolerance $10^{-5}$ and a limit of 40,000 iterations per solve. The paper uses six fits on a 141-point path. The full set of fits and timing comparisons remains to be implemented.
+These drivers use the paper's [141-point path](results/1_fits/wildfire_fit_inputs.m), including the initial pair, with tolerance $10^{-5}$ and a limit of 40,000 iterations per solve. The normalized parameter decreases from 1 to 0.50 in steps of 0.01 and then to 0.05 in steps of 0.005. The entry point runs the six fits in the order shown. Each solve starts from the preceding coefficient vector.
 
-Each call creates a new directory under `results/generated/` and prints its path. The directory contains `run.log` and a text copy of each script started, including its settings. A missing input or failed fit stops the run and records the error in the log. Earlier runs remain in their own directories.
+To call a driver directly, run the following from the repository root. This example returns the initial pair and two warm starts in memory.
 
-The scripts write MAT files in `fullfile(out,'data','generated_data')`. The filename prefixes identify the regularization parameters (`reg_path_`), probabilities with missing cells restored (`p_sol_`), coefficients (`w_sol_`), and first active path column for each group (`threshold_vals_`). A zero index means the group never entered. The [plotting notebook](results/figures/prob_plot_script.ipynb) is separate from the MATLAB run. See the [plotting inputs](data/README.md#plotting-inputs) for the external fire list and map layers and the [saved MATLAB inputs](data/README.md#saved-matlab-inputs) for the files needed to regenerate the figures.
+```matlab
+install
+[D,reg_path] = wildfire_fit_inputs;
+fit = script_maxent_en(D,reg_path(1:3),'npdhg',0.95);
+```
+
+The group lasso and infinity-norm drivers take the first three arguments. All three accept `'npdhg'` or `'fista'`. The elastic net also accepts `'cdescent'`. Each column of `fit.w` and `fit.p` corresponds to one entry of `fit.lambda`. The first column contains zero coefficients and the prior. The vector `fit.iterations` starts with zero. The entries of `fit.reason` are `initial_pair`, `solver_test` or `iteration_limit_reached`. A return at the limit is recorded separately even if the final iterate passes the test.
+
+Each call to `reproduce_results` creates a new directory under `results/generated/` and prints its path. The directory contains `run.log` and text copies of the entry point, shared fit settings and each driver started. A missing input or failed fit stops the run and records the error in the log. Earlier runs remain in their own directories.
+
+The entry point saves each completed path under `fullfile(out,'data','generated_data')` in a folder named for the model, solver and grid size, for example `alpha=0.95_npdhg_141`. The file `run_info.mat` contains the normalized grid, solver settings, iteration counts, stopping reasons and per-solve times in `info`. The times exclude norm setup. The filename prefixes identify the regularization parameters (`reg_path_`), probabilities with missing cells restored (`p_sol_`), coefficients (`w_sol_`), and first active path column for each group (`threshold_vals_`). A zero index means the group never entered. The [plotting notebook](results/figures/prob_plot_script.ipynb) is separate from the MATLAB run. See the [plotting inputs](data/README.md#plotting-inputs) for the external fire list and map layers and the [saved MATLAB inputs](data/README.md#saved-matlab-inputs) for the files needed to regenerate the figures.
