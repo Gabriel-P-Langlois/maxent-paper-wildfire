@@ -10,6 +10,9 @@
 
 %% Function
 function yprox = proximal_operator_l2(x,t)
+%PROXIMAL_OPERATOR_L2 Apply the proximal operator of the Euclidean norm.
+%   For x of size m-by-1 and t > 0, yprox is the m-by-1 minimizer
+%   of norm(x-y,2)^2/2 + t*H(y), where H(y) = norm(y,2).
 
 yprox = max(0,1-t/norm(x))*x;
 

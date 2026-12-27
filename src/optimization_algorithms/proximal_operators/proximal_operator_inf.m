@@ -13,6 +13,9 @@
 
 %% Function
 function yprox = proximal_operator_inf(x,t)
+%PROXIMAL_OPERATOR_INF Apply the proximal operator of the infinity norm.
+%   For x of size m-by-1 and t > 0, yprox is the m-by-1 minimizer
+%   of norm(x-y,2)^2/2 + t*H(y), where H(y) = norm(y,inf).
 yprox = max(abs(x)-max(max((cumsum(sort(abs(x),1,'descend'),1)-t)...
     ./(1:size(x,1))'),0),0).*sign(x);
 yprox = x - yprox;

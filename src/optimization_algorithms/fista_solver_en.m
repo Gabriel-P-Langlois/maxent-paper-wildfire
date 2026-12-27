@@ -1,5 +1,17 @@
 function [w_out,p_out,num_iters] = fista_solver_en(w_in,pprior,t,...
     alpha,A,tau,mu,q,Ed,max_iters,tol)
+%FISTA_SOLVER_EN Fit the elastic net model by FISTA.
+%   A is n-by-m with row j equal to Phi(j) transposed. Ed is the
+%   m-by-1 empirical feature mean. w_in is the m-by-1 initial dual
+%   vector. t > 0 is the regularization parameter.
+%   pprior is the n-by-1 vector of prior probabilities.
+%   alpha is the elastic net mixing parameter in [0,1].
+%   tau is the step size. Set mu = (1-alpha)*t and q = tau*mu/(1+tau*mu).
+%   max_iters caps the iteration count. tol is the relative tolerance
+%   in the stopping test, which starts at iteration 40.
+%   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
+%   probability vector at the last extrapolated point.
+%   num_iters counts completed iterations.
 
     % Auxiliary variables, factors and variables
     num_iters = 0; 

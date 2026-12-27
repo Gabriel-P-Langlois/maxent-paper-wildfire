@@ -1,21 +1,9 @@
 function reshaped_sol_p = reshape_probability(sol_p,ind_nan_months,l_max)
-% RESHAPED_SOL_P
-% This function appends the probability vector with the missing
-% nan values that were discarded in the prepare_wildfire_data.m 
-% function. This is required to use the python script prob_plot_script.py
-%
-% Input:
-%   - sol_p: An l_max x N matrix of the primal solution. Here, l_max = nb 
-%            of points in the regularization path.
-%   - ind_nan_months: Grid cells in the wildfire data to ignore (correspond
-%                     to gridcells in the ocean (provided by the function
-%                     prepare_wildfire_data).
-%   - l_max: A scalar equal to the length of the regularization path
-%
-% Output:
-%   - reshaped_sol_p: A reshaped vector of primal solution sol_
-%                     with the missing nan values for the python script
-%                     prob_plot_script.py.
+%RESHAPE_PROBABILITY Restore missing grid cells along a path.
+%   sol_p contains n retained cells by l_max path points. The logical
+%   mask ind_nan_months is true at excluded cells and has n false entries.
+%   reshaped_sol_p is numel(ind_nan_months)-by-l_max, with NaNs inserted
+%   in each column using the column-major order of ind_nan_months.
 
 % Quantities
 nan_ind = ind_nan_months(:);

@@ -20,6 +20,10 @@
 
 %% Function
 function yprox = proximal_operator_en(x,t,alpha)
+%PROXIMAL_OPERATOR_EN Apply the proximal operator of the elastic net.
+%   For x of size m-by-1 and t > 0, yprox is the m-by-1 minimizer
+%   of norm(x-y,2)^2/2 + t*H(y), where H(y) = alpha*norm(y,1) +
+%   (1-alpha)*norm(y,2)^2/2 for alpha in [0,1].
 
 % Reduce the problem to soft thresholding by calculating xeff and teff s.t.
 % yprox = argmin_{y} 0.5*normsq{xeff-y} + teff*normone(y).

@@ -1,22 +1,11 @@
 function ind_groups = identify_group_thresholds(sol_w,lambda,groups)
-% IND_INSTANCE_GROUPS
-% This finds the first (largest) hyperparameter for which a
-% nonzero feature appears in each group.
-%
-% Input:
-%   - sol_w: l_max x p matrix of the dual solution. Here, l_max = nb of
-%            points in the regularization path and w_{i} ~= 0 --> 
-%            i^{th} feature is significant.
-%   - lambda: l_max x 1 vector containing the hyperparameters. Here, 
-%           lambda(1) == smallest hyperparameter for which sol_w(:,1) == 0.
-%   - groups: 2x5 cell structure containing the indices of the groups
-%             The first row contains the names of the groups
-%             The second row contains the indices of the groups
-%
-% Output:
-%   - ind_groups: 5x1: A vector of five indices containing the first
-%                 feature that appears in a group.
-
+%IDENTIFY_GROUP_THRESHOLDS Find each group's first active path column.
+%   sol_w is the m-by-L coefficient matrix for L decreasing values in
+%   the vector lambda. Each column corresponds to one value of t.
+%   groups is a 2-by-G cell array (G >= 2) with names in row 1 and
+%   disjoint feature index sets covering 1:m in row 2.
+%   ind_groups is G-by-1. Each entry is the first column containing a
+%   nonzero coefficient in the group, or zero if the group never enters.
 
 reg_path_length = length(lambda);
 num_groups = length(groups);

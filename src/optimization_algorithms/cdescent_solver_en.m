@@ -1,5 +1,17 @@
 function [w_out,p_out,num_iters] = cdescent_solver_en(w_in,p_in,...
     t,alpha,A,Ed,max_iters,tol)
+%CDESCENT_SOLVER_EN Fit the elastic net model by coordinate descent.
+%   A is n-by-m with row j equal to Phi(j) transposed. Ed is the
+%   m-by-1 empirical feature mean. w_in is the m-by-1 initial dual
+%   vector. t > 0 is the regularization parameter.
+%   p_in is the n-by-1 initial probability vector. Subsequent updates
+%   normalize exp(A*w) without a prior factor.
+%   alpha is the elastic net mixing parameter in [0,1].
+%   max_iters caps the iteration count. tol is the relative tolerance
+%   in the stopping test, which starts at iteration 40.
+%   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
+%   probability vector at the final coefficients.
+%   num_iters counts completed iterations.
 
 % Auxiliary variables -- For the algorithm
 tmp1 = ((p_in'*A)') - Ed;
