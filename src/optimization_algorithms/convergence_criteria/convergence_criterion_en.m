@@ -4,8 +4,8 @@ function stop = convergence_criterion_en(num_iters,max_iters,...
 %   diff is the m-by-1 difference A' * p - Ed. t > 0 is the regularization
 %   parameter and alpha is the elastic net weight. w is m-by-1.
 %   From iteration 40, check the scaled subgradient and Gibbs L1 errors
-%   against tol. The seven-argument call retains the coordinate descent
-%   norm bound. All calls stop at max_iters.
+%   against tol. The seven-argument call checks the norm bound alone.
+%   All calls stop at max_iters.
     stop = num_iters >= max_iters;
     if stop || num_iters < 40
         return

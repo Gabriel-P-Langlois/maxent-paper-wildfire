@@ -5,7 +5,9 @@ function fit = fit_wildfire_path(D,reg_path,lambda_est,method,solve)
 %   the prior. Each later column uses the preceding solution.
 %   fit.w and fit.p have one row per feature and retained cell-month,
 %   respectively. fit.lambda, fit.iterations and fit.seconds are row
-%   vectors with one entry per column. fit.reason distinguishes the
+%   vectors with one entry per column. fit.setupSeconds times the norm
+%   computation. fit.totalSeconds adds it once to the sum of the solve
+%   times, which include per-solve stepsize setup. fit.reason distinguishes the
 %   initial pair, a solver test and the iteration limit.
 
 tol = 1e-5;
@@ -25,14 +27,19 @@ fit.seconds = zeros(1,n);
 fit.reason = strings(1,n);
 fit.reason(1) = "initial_pair";
 
-% Preserve the original norm calculation outside the per-solve timer.
+% Compute and time the stepsize norm once per path.
 switch method
     case 'npdhg'
+        timer = tic;
         L = max(sum((D.X.').^2));
+        fit.setupSeconds = toc(timer);
     case 'fista'
+        timer = tic;
         L = svds(D.X,1);
+        fit.setupSeconds = toc(timer);
     case 'cdescent'
         L = [];
+        fit.setupSeconds = 0;
     otherwise
         error('Unknown fitting method: %s',method);
 end
@@ -50,7 +57,9 @@ for i = 2:n
     fprintf('%d/%d, normalized %.4g, lambda %.8g, %d iterations, %s, %.6g seconds.\n', ...
         i,n,reg_path(i),fit.lambda(i),fit.iterations(i),fit.reason(i),fit.seconds(i));
 end
-fprintf('Total solve time for %s = %.6g seconds.\n',method,sum(fit.seconds));
+fit.totalSeconds = fit.setupSeconds + sum(fit.seconds);
+fprintf('Path time for %s = %.6g seconds including %.6g seconds of norm setup.\n', ...
+    method,fit.totalSeconds,fit.setupSeconds);
 fit.w = w;
 fit.p = p;
 fit.groupEntry = identify_group_thresholds(w,fit.lambda,D.groups);

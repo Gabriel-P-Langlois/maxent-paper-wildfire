@@ -1,19 +1,23 @@
 function [w_out,p_out,num_iters] = cdescent_solver_en(w_in,p_in,...
-    t,alpha,A,Ed,max_iters,tol)
+    t,alpha,A,Ed,max_iters,tol,pprior)
 %CDESCENT_SOLVER_EN Fit the elastic net model by coordinate descent.
 %   A is n-by-m with row j equal to Phi(j) transposed. Ed is the
 %   m-by-1 empirical feature mean. w_in is the m-by-1 initial dual
 %   vector. t > 0 is the regularization parameter.
-%   p_in is the n-by-1 initial probability vector. Subsequent updates
-%   normalize exp(A*w) without a prior factor.
+%   p_in is the n-by-1 probability vector at w_in. pprior is the fixed
+%   n-by-1 prior. At w_in = 0, p_in is the prior and pprior may be omitted.
 %   alpha is the elastic net mixing parameter in [0,1].
-%   max_iters caps the iteration count. tol is the relative tolerance
-%   in the stopping test, which starts at iteration 40.
+%   max_iters caps the iteration count. From iteration 40, tol bounds
+%   both the scaled subgradient error and the Gibbs L1 error.
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector at the final coefficients.
 %   num_iters counts completed iterations.
 
 % Auxiliary variables -- For the algorithm
+if nargin < 9
+    assert(all(w_in==0),'A nonzero warm start requires the fixed prior as the ninth argument.');
+    pprior = p_in;
+end
 tmp1 = ((p_in'*A)') - Ed;
 tmp2 = A*w_in;
 wplus = w_in;
@@ -62,18 +66,19 @@ while (flag_convergence)
     tmp2 = tmp2 + eta*A(:,j_ind);
 
     % Update the probability and the difference in expectations
-    pplus = exp(tmp2-max(tmp2)); norm_sum = sum(pplus);
-    tmp1 = ((pplus'*A)')/norm_sum - Ed;
+    pplus = pprior.*exp(tmp2-max(tmp2));
+    pplus = pplus/sum(pplus);
+    tmp1 = (pplus.'*A).' - Ed;
     
     % Increment dual variable
     w_in = wplus;
 
-    % Convergence check -- We use the optimality condition on the l1 normd
+    % Check both optimality conditions at (wplus,pplus).
     flag_convergence = ~convergence_criterion_en(num_iters,...
-            max_iters,t,alpha,wplus,tmp1,tol);
+            max_iters,t,alpha,wplus,tmp1,tol,pplus,A,pprior);
 end
 
 % Final solutions
-p_out = pplus/norm_sum;
+p_out = pplus;
 w_out = wplus;
 end

@@ -17,6 +17,50 @@ verifyEqual(testCase,p + 0.15*sign(w) + 0.85*w, ...
     [0.65; 0.35] + 0.85*wStar,'AbsTol',1e-12);
 end
 
+function testCoordinateDescentPrior(testCase)
+A = [1 0;0 0];
+prior = [0.4;0.6];
+tol = 1e-7;
+w0 = zeros(2,1);
+[w,p,n] = cdescent_solver_en(w0,prior,1,0.95,A,A.'*prior,500,tol);
+verifyEqual(testCase,n,40);
+verifyEqual(testCase,w,w0);
+verifyEqual(testCase,p,prior);
+
+% The optimum cancels the prior log odds. Start above it so that the
+% norm bound holds while the active coordinate still misses equality.
+wStar = [log(1.5);0];
+w0 = [1;0];
+p0 = prior.*exp(A*w0);
+p0 = p0/sum(p0);
+t = 0.1;
+for alpha = [0.95 0.40]
+    Ed = A.'*[0.5;0.5] + t*(alpha*sign(wStar)+(1-alpha)*wStar);
+    [w,p,n] = cdescent_solver_en(w0,p0,t,alpha,A,Ed,500,tol,prior);
+    verifyGreaterThan(testCase,n,40);
+    verifyLessThan(testCase,n,500);
+    q = prior.*exp(A*w);
+    verifyEqual(testCase,p,q/sum(q),'AbsTol',1e-12);
+    verifyGreaterThan(testCase,w(1),0);
+    verifyEqual(testCase,w(2),0);
+    r = Ed-A.'*p-t*(1-alpha)*w;
+    verifyLessThanOrEqual(testCase,abs(r(1)-t*alpha),tol*t*alpha);
+    verifyLessThanOrEqual(testCase,abs(r(2)),(1+tol)*t*alpha);
+end
+end
+
+function testCoordinateDescentPath(testCase)
+D.X = [1 0;0 0];
+D.prior = [0.4;0.6];
+D.Ed = [0.65;0];
+D.groups = {'first','second';1,2};
+fit = script_maxent_en(D,[1 0.9 0.8],'cdescent',0.95);
+verifyEqual(testCase,fit.reason,["initial_pair" "solver_test" "solver_test"]);
+verifyGreaterThan(testCase,fit.p(1,2),D.prior(1));
+q = D.prior.*exp(D.X*fit.w);
+verifyEqual(testCase,fit.p,q./sum(q,1),'AbsTol',1e-12);
+end
+
 function testProximalOperators(testCase)
 groups = {'first','second'; [1 2],3};
 x = [3; -4; 1];
@@ -84,6 +128,36 @@ mask = logical([0 1; 1 0]);
 p = [0.4 0.5; 0.6 0.5];
 verifyEqual(testCase,reshape_probability(p,mask,2), ...
     [p(1,:); NaN NaN; NaN NaN; p(2,:)]);
+end
+
+function testPathTiming(testCase)
+D.X = diag([2 1]);
+D.prior = [0.4;0.6];
+D.Ed = D.X.'*D.prior;
+D.groups = {'first','second';1,2};
+for method = ["npdhg","fista","cdescent"]
+    fit = fit_wildfire_path(D,[1 0.99 0.98],1,method,@step);
+    verifyEqual(testCase,fit.seconds(1),0);
+    verifyGreaterThanOrEqual(testCase,fit.seconds,zeros(1,3));
+    if method=="cdescent"
+        verifyEqual(testCase,fit.setupSeconds,0);
+    else
+        verifyGreaterThanOrEqual(testCase,fit.setupSeconds,0);
+    end
+    verifyEqual(testCase,fit.totalSeconds,fit.setupSeconds+sum(fit.seconds));
+end
+
+    function [w,p,n] = step(w,p,~,L,~,~)
+        switch method
+            case "npdhg"
+                verifyEqual(testCase,L,4);
+            case "fista"
+                verifyEqual(testCase,L,2,'AbsTol',1e-12);
+            case "cdescent"
+                verifyEmpty(testCase,L);
+        end
+        n = 40;
+    end
 end
 
 function testWarmStartsAndStops(testCase)

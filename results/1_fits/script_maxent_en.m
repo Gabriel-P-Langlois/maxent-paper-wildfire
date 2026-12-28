@@ -32,7 +32,8 @@ fit.name = ['alpha=' num2str(alpha)];
                 [w,p,n] = fista_solver_en(w0,D.prior,t,alpha, ...
                     D.X,tau,mu,q,D.Ed,max_iters,tol);
             case 'cdescent'
-                [w,p,n] = cdescent_solver_en(w0,p0,t,alpha,D.X,D.Ed,max_iters,tol);
+                [w,p,n] = cdescent_solver_en(w0,p0,t,alpha,D.X,D.Ed, ...
+                    max_iters,tol,D.prior);
         end
     end
 end
