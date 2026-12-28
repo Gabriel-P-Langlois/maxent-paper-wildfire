@@ -1,4 +1,4 @@
-function [w_out,p_out,num_iters] = cdescent_solver_en(w_in,p_in,...
+function [w_out,p_out,num_iters,reason] = cdescent_solver_en(w_in,p_in,...
     t,alpha,A,Ed,max_iters,tol,pprior)
 %CDESCENT_SOLVER_EN Fit the elastic net model by coordinate descent.
 %   A is n-by-m with row j equal to Phi(j) transposed. Ed is the
@@ -12,6 +12,8 @@ function [w_out,p_out,num_iters] = cdescent_solver_en(w_in,p_in,...
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector at the final coefficients.
 %   num_iters counts completed iterations.
+%   reason is "solver_test" on success, including at max_iters, or
+%   "iteration_limit_reached" if the final pair fails the tests.
 
 % Auxiliary variables -- For the algorithm
 if nargin < 9
@@ -24,14 +26,14 @@ wplus = w_in;
 
 % Main algorithm
 num_iters = 0; 
-flag_convergence = true;
+stop = false;
 d = zeros(length(w_in),1);
 
 % In the following, we need to compute estimate the stepsize of the 
 % coordinate descent algorithm. This stepsize is derived from the analysis
 % on pages 305-306 of Mohri et al. (2019) ML textbook.
 
-while (flag_convergence)
+while ~stop
     % Update counter
     num_iters = num_iters + 1;
     
@@ -74,11 +76,13 @@ while (flag_convergence)
     w_in = wplus;
 
     % Check both optimality conditions at (wplus,pplus).
-    flag_convergence = ~convergence_criterion_en(num_iters,...
+    [stop,passed] = convergence_criterion_en(num_iters,...
             max_iters,t,alpha,wplus,tmp1,tol,pplus,A,pprior);
 end
 
 % Final solutions
+reason = "solver_test";
+if ~passed, reason = "iteration_limit_reached"; end
 p_out = pplus;
 w_out = wplus;
 end

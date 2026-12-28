@@ -1,5 +1,5 @@
 function [mat_annual,pprior,Ed,n0,n1,name_features,...
-    ind_nan_months,groups] = prepare_wildfire_data(file,priorFile)
+    ind_nan_months,groups,pempirical] = prepare_wildfire_data(file,priorFile)
 %PREPARE_WILDFIRE_DATA Prepare features and probabilities for the wildfire fits.
 %   With no arguments, use wildfire_input_paths. The climate file defaults
 %   to data/local/ and local_settings.m can override that directory.
@@ -11,6 +11,7 @@ function [mat_annual,pprior,Ed,n0,n1,name_features,...
 %   name_features lists 35 names. ind_nan_months is the 32240-by-12
 %   logical mask of excluded cells. groups is a 2-by-5 cell array with
 %   group names in row 1 and feature indices in row 2.
+%   pempirical is the n-by-1 empirical distribution used to form Ed.
 
 %% Data extraction
 if nargin == 0

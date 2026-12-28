@@ -1,5 +1,5 @@
-function [w_out,p_out,num_iters] = fista_solver_inf(w_in,pprior,t,...
-    A,tau,mu,q,Ed,max_iters,tol)
+function [w_out,p_out,num_iters,restarts,reason] = fista_solver_inf(w_in,pprior,t,...
+    A,tau,mu,q,Ed,max_iters,tol,restart)
 %FISTA_SOLVER_INF Fit the infinity norm model by FISTA.
 %   A is n-by-m with row j equal to Phi(j) transposed. Ed is the
 %   m-by-1 empirical feature mean. w_in is the m-by-1 initial dual
@@ -11,16 +11,25 @@ function [w_out,p_out,num_iters] = fista_solver_inf(w_in,pprior,t,...
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector at the last extrapolated point.
 %   num_iters counts completed iterations.
+%   reason is "solver_test" on success, including at max_iters, or
+%   "iteration_limit_reached" if the final pair fails the tests.
+%   Adaptive gradient restart is on by default. Pass false to disable it.
+%   restarts counts momentum resets.
+
+    if nargin < 11
+        restart = true;
+    end
+    restarts = 0;
 
     % Auxiliary variables, factors and variables
     num_iters = 0; 
-    flag_convergence = true(1);
+    stop = false;
 
     % Initial quantities
     tk = 1;
     w_minus = w_in; wplus = w_in;
 
-    while (flag_convergence)
+    while ~stop
         % Update counter
         num_iters = num_iters + 1;
 
@@ -43,16 +52,23 @@ function [w_out,p_out,num_iters] = fista_solver_inf(w_in,pprior,t,...
         wplus = proximal_operator_inf(yk - tau*(tmp),t*tau);
 
         % Check both optimality conditions at (wplus,pplus).
-        flag_convergence = ~convergence_criterion_inf(num_iters,max_iters,...
+        [stop,passed] = convergence_criterion_inf(num_iters,max_iters,...
                 t,tmp,tol,wplus,pplus,A,pprior);
 
-        % Increment
-        tk = tkplus;
+        % O'Donoghue and Candes, Eq. (12). Keep wplus and reset momentum.
+        if restart && (yk-wplus).'*(wplus-w_in) > 0
+            tk = 1;
+            restarts = restarts + 1;
+        else
+            tk = tkplus;
+        end
         w_minus = w_in; w_in = wplus;
 
     end
 
     % Final solutions
+    reason = "solver_test";
+    if ~passed, reason = "iteration_limit_reached"; end
     p_out = pplus;
     w_out = wplus;
 end

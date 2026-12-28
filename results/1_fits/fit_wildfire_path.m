@@ -1,15 +1,26 @@
-function fit = fit_wildfire_path(D,reg_path,lambda_est,method,solve)
+function fit = fit_wildfire_path(D,reg_path,lambda_est,method,solve,screening,penalty,npdhgRestart)
 %FIT_WILDFIRE_PATH Run a model's solver along the normalized grid reg_path.
 %   The drivers supply the starting parameter lambda_est and a function
 %   solve for one warm start. Column 1 contains zero coefficients and
 %   the prior. Each later column uses the preceding solution.
 %   fit.w and fit.p have one row per feature and retained cell-month,
 %   respectively. fit.lambda, fit.iterations and fit.seconds are row
-%   vectors with one entry per column. fit.setupSeconds times the norm
-%   computation. fit.totalSeconds adds it once to the sum of the solve
-%   times, which include per-solve stepsize setup. fit.reason distinguishes the
-%   initial pair, a solver test and the iteration limit.
+%   vectors with one entry per column. fit.setupSeconds includes norm
+%   and screening setup. fit.totalSeconds adds it once to the solve
+%   times, which include screening, verification and any restoration.
+%   With screening enabled, supply D.empirical and alpha, 'nogl' or 'inf'
+%   as penalty. retainedDimension counts coefficients before restoration.
+%   restorations counts full restarts per column. The initial pair uses
+%   the full dimension and has no iterations. solve returns w, p, the
+%   iteration and restart counts, and the solver's termination reason.
+%   fit.restarts counts adaptive resets separately from restorations.
 
+if nargin < 6, screening = false; end
+if nargin < 8, npdhgRestart = false; end
+validateattributes(npdhgRestart,{'logical'},{'scalar'});
+assert(~npdhgRestart || strcmp(method,'npdhg'),'npdhgRestart requires NPDHG.');
+validateattributes(screening,{'logical'},{'scalar'});
+if screening && isequal(penalty,0), screening = false; end
 tol = 1e-5;
 max_iters = 40000;
 fit.method = char(method);
@@ -26,6 +37,12 @@ fit.iterations = zeros(1,n);
 fit.seconds = zeros(1,n);
 fit.reason = strings(1,n);
 fit.reason(1) = "initial_pair";
+fit.screening = screening;
+fit.npdhgRestart = npdhgRestart;
+fit.restarts = zeros(1,n);
+fit.retainedDimension = repmat(numel(D.Ed),1,n);
+fit.restorations = zeros(1,n);
+fit.screeningSetupSeconds = 0;
 
 % Compute and time the stepsize norm once per path.
 switch method
@@ -44,21 +61,32 @@ switch method
         error('Unknown fitting method: %s',method);
 end
 
+if screening
+    timer = tic;
+    S = prepare_maxent_screening(D,D.empirical,penalty,method,L);
+    fit.screeningSetupSeconds = toc(timer);
+    fit.setupSeconds = fit.setupSeconds + fit.screeningSetupSeconds;
+end
+
 for i = 2:n
     timer = tic;
-    [w(:,i),p(:,i),fit.iterations(i)] = solve(w(:,i-1),p(:,i-1), ...
-        fit.lambda(i),L,max_iters,tol);
-    fit.seconds(i) = toc(timer);
-    if fit.iterations(i) >= max_iters
-        fit.reason(i) = "iteration_limit_reached";
+    if screening
+        [w(:,i),p(:,i),fit.iterations(i),S,~,restored,dimension,fit.restarts(i),fit.reason(i)] = ...
+            solve_screened_maxent(S,w(:,i-1),p(:,i-1),fit.lambda(i-1), ...
+            fit.lambda(i),max_iters,tol,npdhgRestart);
+        fit.retainedDimension(i) = dimension;
+        fit.restorations(i) = restored;
     else
-        fit.reason(i) = "solver_test";
+        [w(:,i),p(:,i),fit.iterations(i),fit.restarts(i),fit.reason(i)] = ...
+            solve(w(:,i-1),p(:,i-1), ...
+            fit.lambda(i),L,max_iters,tol);
     end
+    fit.seconds(i) = toc(timer);
     fprintf('%d/%d, normalized %.4g, lambda %.8g, %d iterations, %s, %.6g seconds.\n', ...
         i,n,reg_path(i),fit.lambda(i),fit.iterations(i),fit.reason(i),fit.seconds(i));
 end
 fit.totalSeconds = fit.setupSeconds + sum(fit.seconds);
-fprintf('Path time for %s = %.6g seconds including %.6g seconds of norm setup.\n', ...
+fprintf('Path time for %s = %.6g seconds including %.6g seconds of setup.\n', ...
     method,fit.totalSeconds,fit.setupSeconds);
 fit.w = w;
 fit.p = p;

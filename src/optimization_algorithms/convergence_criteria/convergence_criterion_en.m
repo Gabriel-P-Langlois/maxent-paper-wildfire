@@ -1,4 +1,4 @@
-function stop = convergence_criterion_en(num_iters,max_iters,...
+function [stop,passed] = convergence_criterion_en(num_iters,max_iters,...
                 t,alpha,w,diff,tol,p,A,pprior)
 %CONVERGENCE_CRITERION_EN Check the elastic net stopping rule.
 %   diff is the m-by-1 difference A' * p - Ed. t > 0 is the regularization
@@ -6,13 +6,18 @@ function stop = convergence_criterion_en(num_iters,max_iters,...
 %   From iteration 40, check the scaled subgradient and Gibbs L1 errors
 %   against tol. The seven-argument call checks the norm bound alone.
 %   All calls stop at max_iters.
-    stop = num_iters >= max_iters;
-    if stop || num_iters < 40
+%   Pass [] for both counters to check a recovered pair directly.
+%   passed distinguishes convergence from an unsuccessful final check.
+    final = ~isempty(num_iters) && num_iters >= max_iters;
+    if ~isempty(num_iters) && num_iters < 40 && ~final
+        stop = false;
+        passed = false;
         return
     end
 
     if nargin == 7
-        stop = norm((1-alpha)*t*w + diff,inf) <= alpha*t*(1+tol);
+        passed = norm((1-alpha)*t*w + diff,inf) <= alpha*t*(1+tol);
+        stop = passed || final;
         return
     end
 
@@ -26,5 +31,12 @@ function stop = convergence_criterion_en(num_iters,max_iters,...
         ok = all(abs(z(~active))-1 <= tol) && ...
              all(abs(z(active)-sign(w(active))) <= tol);
     end
-    stop = ok && gibbs_condition(w,p,A,pprior,tol);
+    % Evaluate both conditions at the cap, even if the first one fails.
+    if final || isempty(num_iters) || ok
+        gibbsOK = gibbs_condition(w,p,A,pprior,tol);
+        passed = ok && gibbsOK;
+    else
+        passed = false;
+    end
+    stop = passed || final;
 end

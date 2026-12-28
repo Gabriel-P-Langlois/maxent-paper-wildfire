@@ -38,13 +38,20 @@ try
     method = [repmat("npdhg",4,1); repmat("fista",4,1); repmat("cdescent",2,1)];
     times = NaN(numel(model),5);
     for repeat = 1:5
+        history = cell(size(models));
         for k = 1:numel(model)
             seed = 1 + (repeat-1)*numel(model) + k;
             rng(seed,'twister');
             fprintf('START run %d, %s, %s, seed %d\n',repeat,model(k),method(k),seed);
             file = fullfile(out,sprintf('run%d_%s_%s.mat',repeat,model(k),method(k)));
             try
-                info = timePath(D,grid,model(k),char(method(k)));
+                fit = timePath(D,grid,model(k),char(method(k)));
+                idx = find(models==model(k));
+                [info,history{idx}] = check_wildfire_fit(D,fit,history{idx});
+                clear fit
+                if ~any(model(k+1:end)==model(k))
+                    history{idx} = [];
+                end
                 info.repeat = repeat;
                 info.seed = seed;
                 save(file,'info');
@@ -73,7 +80,7 @@ catch err
 end
 end
 
-function info = timePath(D,grid,model,method)
+function fit = timePath(D,grid,model,method)
 switch model
     case "nogl"
         fit = script_maxent_nogl(D,grid,method);
@@ -83,9 +90,4 @@ switch model
         alpha = str2double(extractAfter(model,"="));
         fit = script_maxent_en(D,grid,method,alpha);
 end
-info = rmfield(fit,{'p','w'});
-info.passed = all(fit.reason(2:end)=="solver_test") && ...
-    all(isfinite(fit.w),'all') && all(isfinite(fit.p),'all') && ...
-    all(fit.p>=0,'all') && all(abs(sum(fit.p,1)-1)<=1e-10) && ...
-    isfinite(fit.totalSeconds) && fit.totalSeconds==fit.setupSeconds+sum(fit.seconds);
 end

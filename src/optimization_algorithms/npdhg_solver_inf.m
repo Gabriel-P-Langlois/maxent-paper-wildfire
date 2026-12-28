@@ -1,7 +1,7 @@
 
 
-function [w_out,p_out,num_iters] = npdhg_solver_inf(w_in,pprior,...
-t,A,tau,sigma,theta,Ed,max_iters,tol)
+function [w_out,p_out,num_iters,restarts,reason] = npdhg_solver_inf(w_in,pprior,...
+t,A,tau,sigma,theta,Ed,max_iters,tol,restart,L)
 %NPDHG_SOLVER_INF Fit the infinity norm model by variable-step NPDHG.
 %   A is n-by-m with row j equal to Phi(j) transposed. Ed is the
 %   m-by-1 empirical feature mean. w_in is the m-by-1 initial dual
@@ -14,14 +14,29 @@ t,A,tau,sigma,theta,Ed,max_iters,tol)
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector from the last primal update.
 %   num_iters counts completed iterations.
+%   reason is "solver_test" on success, including at max_iters, or
+%   "iteration_limit_reached" if the final pair fails the tests.
+%   Pass true for adaptive restart (default false). restarts counts
+%   accepted restarts. L is an optional upper bound on the maximum
+%   squared row norm of A. The path driver supplies its precomputed bound.
+
+if nargin < 11, restart = false; end
+restarts = 0;
+if restart
+    if nargin < 12, L = max(sum(A.^2,2)); end
+    validateattributes(L,{'double'},{'real','scalar','finite','positive'});
+    h = 1/L;
+    tau0 = tau; sigma0 = sigma; theta0 = theta;
+    lastZ = []; bound = [];
+end
 
 % Auxiliary variables, factors and variables
 num_iters = 0; 
-flag_convergence = true(1);
+stop = false;
 wminus = w_in; wplus = w_in; tmp = w_in;
 
 % Main algorithm
-while (flag_convergence)
+while ~stop
     % Update counter
     num_iters = num_iters + 1;
 
@@ -37,8 +52,19 @@ while (flag_convergence)
     wplus = proximal_operator_inf(w_in-sigma*tmp2,sigma*t);
 
     % Check both optimality conditions at (wplus,pplus).
-    flag_convergence = ~convergence_criterion_inf(num_iters,max_iters,...
+    [stop,passed] = convergence_criterion_inf(num_iters,max_iters,...
             t,tmp2,tol,wplus,pplus,A,pprior);
+
+    if restart && ~stop
+        z = proximal_operator_inf(tmp-h*tmp2,h*t);
+        [reset,lastZ,bound] = npdhg_restart(tmp,z,h,lastZ,bound);
+        if reset
+            restarts = restarts+1;
+            w_in = z; wminus = z; tmp = z;
+            tau = tau0; sigma = sigma0; theta = theta0;
+            continue
+        end
+    end
 
     % Increment parameters
     theta = 1/sqrt(1+tau); tau = theta*tau; sigma = sigma/theta;
@@ -48,6 +74,8 @@ while (flag_convergence)
 end
 
 % Final solutions
+reason = "solver_test";
+if ~passed, reason = "iteration_limit_reached"; end
 p_out = pplus;
 w_out = wplus;
 end

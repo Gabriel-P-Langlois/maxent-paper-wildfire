@@ -1,4 +1,4 @@
-function stop = convergence_criterion_nogl(num_iters,max_iters,...
+function [stop,passed] = convergence_criterion_nogl(num_iters,max_iters,...
                 t,groups,diff,tol,w,p,A,pprior)
 %CONVERGENCE_CRITERION_NOGL Check the non-overlapping group lasso stopping rule.
 %   diff is the m-by-1 difference A' * p - Ed. t > 0 is the regularization
@@ -7,11 +7,16 @@ function stop = convergence_criterion_nogl(num_iters,max_iters,...
 %   From iteration 40, check the scaled block bounds. With the returned
 %   pair, also check active block directions and the Gibbs L1 error
 %   against tol. All calls stop at max_iters.
-    stop = num_iters >= max_iters;
-    if stop || num_iters < 40
+%   Pass [] for both counters to check a recovered pair directly.
+%   passed distinguishes convergence from an unsuccessful final check.
+    final = ~isempty(num_iters) && num_iters >= max_iters;
+    if ~isempty(num_iters) && num_iters < 40 && ~final
+        stop = false;
+        passed = false;
         return
     end
 
+    ok = true;
     for g = 1:size(groups,2)
         ind = groups{2,g};
         scale = t*sqrt(numel(ind));
@@ -23,8 +28,20 @@ function stop = convergence_criterion_nogl(num_iters,max_iters,...
             ok = norm(diff(ind)/scale,2)-1 <= tol;
         end
         if ~ok
-            return
+            break
         end
     end
-    stop = nargin == 6 || gibbs_condition(w,p,A,pprior,tol);
+    if nargin == 6
+        passed = ok;
+        stop = passed || final;
+        return
+    end
+    % Evaluate both conditions at the cap, even if the first one fails.
+    if final || isempty(num_iters) || ok
+        gibbsOK = gibbs_condition(w,p,A,pprior,tol);
+        passed = ok && gibbsOK;
+    else
+        passed = false;
+    end
+    stop = passed || final;
 end

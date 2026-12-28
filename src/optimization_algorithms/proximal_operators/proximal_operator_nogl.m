@@ -18,10 +18,10 @@ function yprox = proximal_operator_nogl(x,t,groups)
 %   For x of size m-by-1 and t > 0, yprox is the m-by-1 minimizer
 %   of norm(x-y,2)^2/2 + t*H(y), where H sums sqrt(numel(I))*norm(y(I),2)
 %   over the index sets I in groups.
-%   groups is a 2-by-G cell array (G >= 2) with names in row 1 and
+%   groups is a 2-by-G cell array (G >= 1) with names in row 1 and
 %   disjoint feature index sets covering 1:m in row 2.
     yprox = x;
-    for i=1:1:length(groups)
+    for i = 1:size(groups,2)
         ind = groups{2,i};
         yprox(ind) = proximal_operator_l2(x(ind),sqrt(length(ind))*t);
     end
