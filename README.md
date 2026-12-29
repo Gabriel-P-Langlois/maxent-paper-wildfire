@@ -1,4 +1,15 @@
-# Accelerated First-Order Algorithms for Large-Scale Maximum Entropy Models
+<p align="center">
+  <img src="docs/maxent-wildfire-logo.png" width="90" alt="MaxEnt wildfire logo">
+</p>
+
+<h1 align="center">Accelerated First-Order Algorithms for Large-Scale Maximum Entropy Models</h1>
+
+<p align="center">
+  <a href="https://www.mdpi.com/1099-4300/26/8/691"><img src="https://img.shields.io/badge/Journal-Entropy-572080" alt="Journal: Entropy"></a>
+  <a href="https://doi.org/10.3390/e26080691"><img src="https://img.shields.io/badge/DOI-10.3390%2Fe26080691-8E2868" alt="DOI: 10.3390/e26080691"></a>
+  <a href="#install-and-run-the-example"><img src="https://img.shields.io/badge/MATLAB-R2025b-BF334C" alt="Tested with MATLAB R2025b"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-B74A12" alt="License: MIT"></a>
+</p>
 
 This MATLAB code implements the accelerated nonlinear primal–dual hybrid gradient (NPDHG) algorithms we developed for fitting large-scale, nonsmooth maximum entropy (MaxEnt) models. Each iteration uses the Kullback–Leibler divergence to update the probability distribution and a proximal step to update the model coefficients.
 
