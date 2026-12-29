@@ -1,6 +1,21 @@
-# maxent-paper-wildfire
+# Accelerated First-Order Algorithms for Large-Scale Maximum Entropy Models
 
-MATLAB code for [Efficient first-order algorithms for large-scale, non-smooth maximum entropy models with application to wildfire science](https://arxiv.org/abs/2403.06816) by Gabriel P. Langlois, Jatan Buch, and Jérôme Darbon.
+This MATLAB code implements the accelerated nonlinear primal–dual hybrid gradient (NPDHG) algorithms we developed for fitting large-scale, nonsmooth maximum entropy (MaxEnt) models. Each iteration uses the Kullback–Leibler divergence to update the probability distribution and a proximal step to update the model coefficients.
+
+We use these algorithms to estimate how the probability of wildfire occurrence varies across the western United States. We combine fire records from 1984 to 2020 with data on climate, vegetation, topography, and human activity.
+
+[Paper](https://doi.org/10.3390/e26080691) ([arXiv](https://arxiv.org/abs/2403.06816)) · [Installation](#install-and-run-the-example) · [Example](examples/maxent_example.m) · [Wildfire experiments](#download-the-wildfire-data) · [Benchmarks](#run-the-benchmarks) · [Figures and tables](#regenerate-the-paper-figures-and-tables) · [Citation](#citation)
+
+<p align="center">
+  <img src="docs/elastic_net_alpha_095.png" width="480" alt="Four maps of the western United States show greater spatial variation in fitted fire probability relative to the prior as regularization decreases.">
+</p>
+
+<p align="center"><em>Elastic net maps from Figure 2 (α = 0.95). Lighter colors indicate higher mean fire probability relative to the prior.</em></p>
+
+## Reproduce the results
+
+- [Download the wildfire data](#download-the-wildfire-data), then [fit the models](#run-the-wildfire-fits) and [run the benchmarks](#run-the-benchmarks) in MATLAB.
+- In Python, [regenerate Figures 1–4 and Tables 1–2](#regenerate-the-paper-figures-and-tables) from the archived results without running MATLAB or downloading the 3.7 GB climate file.
 
 ## Install and run the example
 
@@ -126,15 +141,26 @@ With multiple runs, pass `--fits PATH` to select a fit directory and `--benchmar
 
 The scripts write Figures 1–4 to `results/figures/`, monthly maps to `results/figures/netcdf/` and Tables 1–2 to `results/tables/`. Regenerating the figures and tables replaces the previous exports. The MAT files and timing CSV remain unchanged. The two LaTeX tables use `booktabs`.
 
-## Comparison with the December 26, 2026 manuscript
+The [comparison with the December 26, 2026 manuscript](docs/manuscript-comparison.md) details differences in solver parameters, stopping criteria, Figure 4, and benchmark timings.
 
-For linear NPDHG, Section 5.3 gives $\gamma_{H^\ast}=1-\alpha$ for the elastic net. This is the strong convexity constant of $H$. The [solver](src/optimization_algorithms/solve_maxent.m#L18) uses the smoothness constant of $H^\ast$ in equation (19), namely $\gamma_{H^\ast}=1/(1-\alpha)$. Thus $\sigma=\tau/[t(1-\alpha)]$ for $\alpha=0.40,0.15,0.05$.
+## Citation
 
-The group lasso stopping inequality in Section 5.3 omits the factor $\sqrt{m_g}$ in equation (23). For a group of size $m_g$, the [code](src/optimization_algorithms/convergence_criteria/convergence_criterion_nogl.m#L22) divides the feature discrepancy by $t\sqrt{m_g}$ and checks the direction of each nonzero block. For all three penalties, the [solvers](src/optimization_algorithms/convergence_criteria/) check both the scaled subgradient error and the Gibbs probability error in the 1-norm against $10^{-5}$.
+If you use this code, please cite our paper.
 
-The original PDF of Figure 4 contains 231 points per panel. The [notebook](src/postprocessing/wildfire_figures.ipynb) uses the 141 points specified in Section 5.3. All 564 coefficient counts at shared points agree. The notebook converts MATLAB indices to Python indices and marks the first nonzero coefficient in each group. Sixteen of the 20 dashed lines differ in position from the original. The order of group entry is unchanged.
+Provencher Langlois, G.; Buch, J.; Darbon, J. Efficient First-Order Algorithms for Large-Scale, Non-Smooth Maximum Entropy Models with Application to Wildfire Science. *Entropy* **2024**, *26*, 691. [https://doi.org/10.3390/e26080691](https://doi.org/10.3390/e26080691)
 
-The [five-run benchmark](src/benchmarks/README.md) used one MATLAB thread on an Apple M3. The authors measured the times in Table 1 on one Intel Core i7-10750H core. NPDHG had the lowest mean path time for all four models in both comparisons. Nine of the ten means decreased. For the infinity norm, the NPDHG mean increased from 289.98 to 625.76 seconds. For the same model, the forward-backward mean decreased from 2534.65 to 1301.29 seconds. The ratio of forward-backward time to NPDHG time fell from 8.74 to 2.08. These runs do not isolate the cause of the change.
+```bibtex
+@article{Langlois2024MaxEnt,
+  author  = {Provencher Langlois, Gabriel and Buch, Jatan and Darbon, J{\'e}r{\^o}me},
+  title   = {Efficient First-Order Algorithms for Large-Scale, Non-Smooth Maximum Entropy Models with Application to Wildfire Science},
+  journal = {Entropy},
+  year    = {2024},
+  volume  = {26},
+  number  = {8},
+  pages   = {691},
+  doi     = {10.3390/e26080691}
+}
+```
 
 ## License
 
