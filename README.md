@@ -1,8 +1,4 @@
-<p align="center">
-  <img src="docs/maxent-wildfire-logo.png" width="90" alt="MaxEnt wildfire logo">
-</p>
-
-<h1 align="center">Accelerated First-Order Algorithms for Large-Scale Maximum Entropy Models</h1>
+<h1 align="center"><img align="left" src="docs/maxent-wildfire-logo.png" width="80" alt="MaxEnt wildfire logo">Accelerated First-Order Algorithms for<br> Large-Scale Maximum Entropy Models</h1>
 
 <p align="center">
   <a href="https://www.mdpi.com/1099-4300/26/8/691"><img src="https://img.shields.io/badge/Journal-Entropy-572080" alt="Journal: Entropy"></a>
