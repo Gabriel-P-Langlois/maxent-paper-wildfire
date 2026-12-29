@@ -98,7 +98,13 @@ The benchmark saves the path records, log and `timings.csv` in a dated directory
 
 ## Regenerate the paper figures and tables
 
-The [figure script](src/postprocessing/generate_figures.py) reads the six saved fits. The [table script](src/postprocessing/generate_tables.py) reads the saved coefficients, [feature index](data/features.csv) and benchmark timings. Git ignores `results/`, so a fresh clone needs the corresponding runs before these scripts can generate the paper outputs.
+To reproduce Figures 1–4 and Tables 1–2 without running MATLAB, download `maxent-wildfire-results.zip` and `maxent-wildfire-results.zip.sha256` from the [GitHub release](https://github.com/Gabriel-P-Langlois/maxent-paper-wildfire/releases) for your version. Save both files in the repository root. On macOS or Linux, verify the SHA-256 checksum and extract the archive there.
+
+```sh
+shasum -a 256 -c maxent-wildfire-results.zip.sha256 && unzip -n maxent-wildfire-results.zip
+```
+
+The archive restores the six fits under `results/fits/` and the 50 benchmark records and `timings.csv` under `results/benchmarks/`. The `-n` option preserves existing files. The [figure script](src/postprocessing/generate_figures.py) reads the fits. The [table script](src/postprocessing/generate_tables.py) reads the saved coefficients, [feature index](data/features.csv) and benchmark timings. Neither script needs the 3.7 GB climate file.
 
 The [Python dependencies](requirements.txt) were tested with Python 3.12. From a terminal on macOS or Linux, run
 
@@ -129,3 +135,9 @@ The group lasso stopping inequality in Section 5.3 omits the factor $\sqrt{m_g}$
 The original PDF of Figure 4 contains 231 points per panel. The [notebook](src/postprocessing/wildfire_figures.ipynb) uses the 141 points specified in Section 5.3. All 564 coefficient counts at shared points agree. The notebook converts MATLAB indices to Python indices and marks the first nonzero coefficient in each group. Sixteen of the 20 dashed lines differ in position from the original. The order of group entry is unchanged.
 
 The [five-run benchmark](src/benchmarks/README.md) used one MATLAB thread on an Apple M3. The authors measured the times in Table 1 on one Intel Core i7-10750H core. NPDHG had the lowest mean path time for all four models in both comparisons. Nine of the ten means decreased. For the infinity norm, the NPDHG mean increased from 289.98 to 625.76 seconds. For the same model, the forward-backward mean decreased from 2534.65 to 1301.29 seconds. The ratio of forward-backward time to NPDHG time fell from 8.74 to 2.08. These runs do not isolate the cause of the change.
+
+## License
+
+The [MIT License](LICENSE) covers the original code and documentation by Gabriel P. Langlois and Jatan Buch. They jointly developed the [monthly prior](data/pred_fire_masked_prob_all_mons.h5). Each archived fit starts from the normalized prior.
+
+The [manifest](data/manifest.csv) lists the sources and terms for the input data. Buch et al. released [SMLFire1.0](https://zenodo.org/records/7277980) under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
