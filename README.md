@@ -141,7 +141,7 @@ With multiple runs, pass `--fits PATH` to select a fit directory and `--benchmar
 
 The scripts write Figures 1–4 to `results/figures/`, monthly maps to `results/figures/netcdf/` and Tables 1–2 to `results/tables/`. Regenerating the figures and tables replaces the previous exports. The MAT files and timing CSV remain unchanged. The two LaTeX tables use `booktabs`.
 
-The [comparison with the December 26, 2026 manuscript](docs/manuscript-comparison.md) details differences in solver parameters, stopping criteria, Figure 4, and benchmark timings.
+The [comparison](docs/manuscript-comparison.md) with the [published paper](https://doi.org/10.3390/e26080691) details differences in solver parameters, stopping criteria, Figure 4, and benchmark timings.
 
 ## Citation
 

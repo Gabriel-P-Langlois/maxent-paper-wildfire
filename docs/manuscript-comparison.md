@@ -1,4 +1,4 @@
-# Comparison with the December 26, 2026 manuscript
+# Comparison with the [published paper](https://doi.org/10.3390/e26080691)
 
 For linear NPDHG, Section 5.3 gives $\gamma_{H^\ast}=1-\alpha$ for the elastic net. This is the strong convexity constant of $H$. The [solver](../src/optimization_algorithms/solve_maxent.m#L18) uses the smoothness constant of $H^\ast$ in equation (19), namely $\gamma_{H^\ast}=1/(1-\alpha)$. Thus $\sigma=\tau/[t(1-\alpha)]$ for $\alpha=0.40,0.15,0.05$.
 
