@@ -21,7 +21,7 @@ With MATLAB's short display format, the expected coefficients and probabilities 
    -0.2027    0.5000
 ```
 
-The example starts FISTA at zero. The two features form the identity matrix. The fitted coefficients cancel the prior log odds, so the prior probabilities 0.4 and 0.6 become equal. The tests check the analytical solution, proximal operators, stopping rules, and indexing along a regularization path.
+The example starts NPDHG with zero coefficients and the prior probabilities. The two features form the identity matrix. The fitted coefficients cancel the prior log odds, so the prior probabilities 0.4 and 0.6 become equal. The tests check the analytical solution, proximal operators, stopping rules, and indexing along a regularization path.
 
 ```matlab
 install
