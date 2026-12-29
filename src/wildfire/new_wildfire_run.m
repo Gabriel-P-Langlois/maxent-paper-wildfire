@@ -8,7 +8,8 @@ switch kind
     otherwise
         error('Unknown run type: %s',kind);
 end
-parent = fullfile(fileparts(mfilename('fullpath')),'generated',kind);
+src = fileparts(fileparts(mfilename('fullpath')));
+parent = fullfile(fileparts(src),'results',kind);
 stamp = char(datetime('now','Format','yyyy-MM-dd_HHmmss'));
 base = fullfile(parent,[prefix '_' stamp]);
 out = base;

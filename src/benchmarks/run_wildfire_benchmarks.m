@@ -1,7 +1,7 @@
 function out = run_wildfire_benchmarks
 %RUN_WILDFIRE_BENCHMARKS Time five repetitions of the ten wildfire paths.
 %   Start MATLAB with -singleCompThread from the repository root.
-%   out is a new directory under results/generated/benchmarks. Each MAT file holds
+%   out is a new directory under results/benchmarks. Each MAT file holds
 %   one timing record. timings.csv gives the individual times and means.
 
 install;

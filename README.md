@@ -2,9 +2,11 @@
 
 MATLAB code for [Efficient first-order algorithms for large-scale, non-smooth maximum entropy models with application to wildfire science](https://arxiv.org/abs/2403.06816) by Gabriel P. Langlois, Jatan Buch, and Jérôme Darbon.
 
-## Solve a two-cell problem
+## Install and run the example
 
-Start MATLAB in the repository root. The [example](examples/maxent_example.m) and [tests](tests/test_maxent.m) use double precision and require no wildfire data. The [installer](install.m) adds the root, source, example, fitting and benchmark directories to the current MATLAB session.
+Run the commands below from the repository root. The MATLAB [example](examples/maxent_example.m) and [tests](tests/test_maxent.m) use double precision and require no wildfire data. Python is needed for the [figures and tables](#regenerate-the-paper-figures-and-tables).
+
+In MATLAB, run [`install`](install.m) once per session to add the source and example directories to the path. Then solve the two-cell problem.
 
 ```matlab
 install
@@ -39,19 +41,29 @@ $$
 
 The corresponding probabilities are proportional to $p_{\mathrm{prior}}(j)\exp((Aw)_j)$. The example uses the elastic net penalty $H(w)=\alpha\|w\|_1+(1-\alpha)\|w\|_2^2/2$ with $\alpha=0.15$ and $t=1$. The solvers also support the non-overlapping group lasso and the infinity norm.
 
-## Run the current wildfire fits
+## Download the wildfire data
 
-The [input inventory](data/README.md) and [manifest](data/manifest.csv) list sources, file sizes and checksums.
+The fits and benchmarks use two HDF5 files. The repository includes the [monthly prior](data/pred_fire_masked_prob_all_mons.h5). Download the [unscaled climate and fire data](https://zenodo.org/records/7277980/files/clim_fire_freq_12km_w2020_data.h5?download=1) (3.7 GB) from [SMLFire1.0](https://zenodo.org/records/7277980) into `data/local/`. From a terminal, run
 
-1. Download `clim_fire_freq_12km_w2020_data.h5` from [Zenodo record 7277980](https://zenodo.org/records/7277980). Create `data/local/` and put the unscaled file there. If you already have the file, create `local_settings.m` in the repository root with a line such as `dataDir = '../wildfire-data';`. Use an absolute path or a path relative to the repository root. Git ignores this setting.
-2. Keep the supplied prior at [data/pred_fire_masked_prob_all_mons.h5](data/pred_fire_masked_prob_all_mons.h5). The [loader](src/data_processing/prepare_wildfire_data.m) reads one year at a time and converts the inputs to double before combining them.
-3. From the repository root in MATLAB, run
+```sh
+mkdir -p data/local
+curl -fL -o data/local/clim_fire_freq_12km_w2020_data.h5 \
+  'https://zenodo.org/records/7277980/files/clim_fire_freq_12km_w2020_data.h5?download=1'
+```
+
+If you already have the unscaled file elsewhere, skip the download. Create `local_settings.m` in the repository root and set `dataDir` to its directory, for example `dataDir = '../wildfire-data';`. The [input resolver](wildfire_input_paths.m) accepts an absolute path or a path relative to the repository root. Git ignores this setting.
+
+Run [`verify_wildfire_inputs`](verify_wildfire_inputs.m) in MATLAB to check both files without starting a fit. The [manifest](data/manifest.csv) lists input paths, sources, versions, byte counts and SHA-256 checksums. MATLAB checks the sizes and checksums of both HDF5 files before fitting.
+
+## Run the wildfire fits
+
+In MATLAB, run
 
 ```matlab
 out = reproduce_results;
 ```
 
-The [entry point](reproduce_results.m) checks both files against the byte counts and SHA-256 checksums in the manifest and prepares the data once for the three [fit drivers](results/fits/). It logs any failure and stops. Run [`verify_wildfire_inputs`](verify_wildfire_inputs.m) from the repository root to check the inputs without starting a fit.
+The [entry point](reproduce_results.m) calls the [loader](src/data_processing/prepare_wildfire_data.m) once for the three [fit drivers](src/wildfire/). It logs any failure and stops.
 
 | Model | Solver | Driver |
 | --- | --- | --- |
@@ -71,22 +83,42 @@ fit = script_maxent_en(D,reg_path(1:3),'npdhg',0.95);
 
 The group lasso and infinity-norm drivers take the first three arguments. All three accept `'npdhg'` or `'fista'`. The elastic net also accepts `'cdescent'`. Each column of `fit.w` and `fit.p` corresponds to one entry of `fit.lambda`. The first column contains zero coefficients and the prior. The vector `fit.iterations` starts with zero. The entries of `fit.reason` are `initial_pair`, `solver_test` or `iteration_limit_reached`. The log marks each solve that reaches 50,000 iterations. The corresponding entry of `fit.atLimit` is true even if the final iterate passes the test.
 
-Each call to `reproduce_results` creates a dated directory under `results/generated/fits/` and prints its path. The name records the solver, grid size and start time, for example `npdhg_141_2026-12-27_102136`. A numeric suffix distinguishes runs started in the same second. The directory contains `run.log`, source snapshots in `source/` and one [subdirectory per model](data/README.md#saved-matlab-inputs). A failed fit stops the run. Earlier runs remain in their own directories.
+Each call to `reproduce_results` creates a dated directory under `results/fits/` and prints its path. The name records the solver, grid size and start time, for example `npdhg_141_2026-12-27_102136`. A numeric suffix distinguishes runs started in the same second. The directory contains `run.log`, text snapshots in `source/` and one subdirectory per model. Each model directory holds the regularization path, probabilities, coefficients, group entries and run information in separate [MAT files](src/wildfire/save_wildfire_fit.m).
 
-For the [timing comparison](results/benchmarks/README.md), run `install` and then `run_wildfire_benchmarks` in a single-threaded MATLAB session. The benchmark saves its records under `results/generated/benchmarks/`. The [shared settings](MaxentSettings.m) specify the grid, tolerance, iteration limit and repetition count.
+## Run the benchmarks
+
+For the [timing comparison](src/benchmarks/README.md), start MATLAB with `-singleCompThread` and run
+
+```matlab
+install
+out = run_wildfire_benchmarks;
+```
+
+The benchmark saves the path records, log and `timings.csv` in a dated directory under `results/benchmarks/`. The [shared settings](MaxentSettings.m) specify the grid, tolerance, iteration limit and repetition count.
 
 ## Regenerate the paper figures and tables
 
-Use the saved fits and benchmark records. The [figure script](results/figures/generate_figures.py) also needs the [map layers, prior and fire list](data/README.md#plotting-inputs). The [table script](results/tables/generate_tables.py) reads the saved coefficient paths and `timings.csv`. Both scripts run from the repository root.
+The [figure script](src/postprocessing/generate_figures.py) reads the six saved fits. The [table script](src/postprocessing/generate_tables.py) reads the saved coefficients, [feature index](data/features.csv) and benchmark timings. Git ignores `results/`, so a fresh clone needs the corresponding runs before these scripts can generate the paper outputs.
+
+The [Python dependencies](requirements.txt) were tested with Python 3.12. From a terminal on macOS or Linux, run
 
 ```sh
-python3 results/figures/generate_figures.py
-python3 results/tables/generate_tables.py
+python3.12 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements.txt
 ```
 
-With multiple runs, pass `--fits PATH` to select a fit directory and `--benchmarks PATH` to select a benchmark directory for the tables. The scripts use the unique run of each requested type by default. The [notebook](results/figures/wildfire_figures.ipynb) calls the same plotting functions.
+For the figures, the [download script](src/postprocessing/download_plot_data.py) saves the [1984–2020 fire list](https://raw.githubusercontent.com/jtbuch/smlfire1.0/a3f2e30ca5928aabdcdda1d30900aefd33a6cf57/data/west_US_fires_1984_2020.txt) in `data/` and the [EPA Level III ecoregions](https://www.epa.gov/eco-research/level-iii-and-iv-ecoregions-continental-united-states) and [Natural Earth](https://www.naturalearthdata.com/) layers in `data/local/maps/`. It checks new and existing files against the manifest. The tables need no map data.
 
-The scripts write Figures 1–4 to `results/generated/figures/` and Tables 1–2 to `results/generated/tables/`. Regenerating the figures and tables replaces the previous exports. The MAT files and timing CSV remain unchanged. The two LaTeX tables use `booktabs`.
+```sh
+python src/postprocessing/download_plot_data.py
+python src/postprocessing/generate_figures.py
+python src/postprocessing/generate_tables.py
+```
+
+With multiple runs, pass `--fits PATH` to select a fit directory and `--benchmarks PATH` to select a benchmark directory for the tables. The [notebook](src/postprocessing/wildfire_figures.ipynb) calls the same plotting functions. Pass the fit directory to `select_fits` in cell 3 to choose a run.
+
+The scripts write Figures 1–4 to `results/figures/`, monthly maps to `results/figures/netcdf/` and Tables 1–2 to `results/tables/`. Regenerating the figures and tables replaces the previous exports. The MAT files and timing CSV remain unchanged. The two LaTeX tables use `booktabs`.
 
 ## Comparison with the December 26, 2026 manuscript
 
@@ -94,6 +126,6 @@ For linear NPDHG, Section 5.3 gives $\gamma_{H^*}=1-\alpha$ for the elastic net.
 
 The group lasso stopping inequality in Section 5.3 omits the factor $\sqrt{m_g}$ in equation (23). For a group of size $m_g$, the [code](src/optimization_algorithms/convergence_criteria/convergence_criterion_nogl.m#L22) divides the feature discrepancy by $t\sqrt{m_g}$ and checks the direction of each nonzero block. For all three penalties, the [solvers](src/optimization_algorithms/convergence_criteria/) check both the scaled subgradient error and the Gibbs probability error in the 1-norm against $10^{-5}$.
 
-The original PDF of Figure 4 contains 231 points per panel. The [notebook](results/figures/wildfire_figures.ipynb) uses the 141 points specified in Section 5.3. All 564 coefficient counts at shared points agree. The notebook converts MATLAB indices to Python indices and marks the first nonzero coefficient in each group. Sixteen of the 20 dashed lines differ in position from the original. The order of group entry is unchanged.
+The original PDF of Figure 4 contains 231 points per panel. The [notebook](src/postprocessing/wildfire_figures.ipynb) uses the 141 points specified in Section 5.3. All 564 coefficient counts at shared points agree. The notebook converts MATLAB indices to Python indices and marks the first nonzero coefficient in each group. Sixteen of the 20 dashed lines differ in position from the original. The order of group entry is unchanged.
 
-The [five-run benchmark](results/benchmarks/README.md) used one MATLAB thread on an Apple M3. The authors measured the times in Table 1 on one Intel Core i7-10750H core. NPDHG had the lowest mean path time for all four models in both comparisons. Nine of the ten means decreased. For the infinity norm, the NPDHG mean increased from 289.98 to 625.76 seconds. For the same model, the forward-backward mean decreased from 2534.65 to 1301.29 seconds. The ratio of forward-backward time to NPDHG time fell from 8.74 to 2.08. These runs do not isolate the cause of the change.
+The [five-run benchmark](src/benchmarks/README.md) used one MATLAB thread on an Apple M3. The authors measured the times in Table 1 on one Intel Core i7-10750H core. NPDHG had the lowest mean path time for all four models in both comparisons. Nine of the ten means decreased. For the infinity norm, the NPDHG mean increased from 289.98 to 625.76 seconds. For the same model, the forward-backward mean decreased from 2534.65 to 1301.29 seconds. The ratio of forward-backward time to NPDHG time fell from 8.74 to 2.08. These runs do not isolate the cause of the change.

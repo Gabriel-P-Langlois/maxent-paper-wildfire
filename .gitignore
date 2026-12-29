@@ -16,10 +16,11 @@ __pycache__/
 /data/west_US_fires_1984_2020.txt
 /data/local/
 /local_settings.m
+/.venv/
 
 # Generated results and local working notes
 /data/generated_data/
-/results/generated/
+/results/
 /maxent_reference/
 /_plan_for_repo.md
 /note_for_ai.txt

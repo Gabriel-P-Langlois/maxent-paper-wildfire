@@ -1,6 +1,6 @@
 function out = reproduce_results
 %REPRODUCE_RESULTS Run the six wildfire fits with NPDHG.
-%   out = reproduce_results creates a new directory in results/generated/fits.
+%   out = reproduce_results creates a new directory in results/fits.
 %   The run log and fit settings are in out. The drivers write their
 %   MAT files to one subdirectory per model inside out.
 
@@ -15,7 +15,7 @@ diary(fullfile(out,'run.log'));
 try
     fprintf('MATLAB %s, %s\nOutput: %s\n',version,char(datetime('now')),out);
     [D,reg_path] = wildfire_fit_inputs;
-    fits = fullfile(root,'results','fits');
+    fits = fullfile(root,'src','wildfire');
     snapshots = fullfile(out,'source');
     mkdir(snapshots);
     % Keep the driver options and the shared path settings with the run.

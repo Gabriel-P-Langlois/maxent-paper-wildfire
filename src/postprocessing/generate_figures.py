@@ -21,12 +21,12 @@ from tqdm import tqdm
 from plot_settings import params
 
 root = Path(__file__).resolve().parents[2]
-generated = root / 'results' / 'generated'
+results = root / 'results'
 data_dir = root / 'data'
 map_dir = data_dir / 'local' / 'maps'
 cartopy_config['pre_existing_data_dir'] = map_dir
 plt.rcParams.update(params)
-plot_dir = generated / 'figures'
+plot_dir = results / 'figures'
 nc_dir = plot_dir / 'netcdf'
 alpha_vals = [0.95, 0.40, 0.15, 0.05]
 llmax_arr = np.array([0.95, 0.40, 0.15, 0.05])
@@ -34,7 +34,7 @@ llmax_arr = np.array([0.95, 0.40, 0.15, 0.05])
 
 def select_fits(folder=None):
     if folder is None:
-        runs = [p for p in (generated / 'fits').glob('*') if p.is_dir()]
+        runs = [p for p in (results / 'fits').glob('*') if p.is_dir()]
         if len(runs) != 1:
             raise ValueError('Specify the fit directory when there is no unique run.')
         folder = runs[0]

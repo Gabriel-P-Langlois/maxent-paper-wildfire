@@ -8,14 +8,14 @@ from pathlib import Path
 import numpy as np
 from scipy.io import loadmat
 
-here = Path(__file__).resolve().parent
-generated = here.parent / 'generated'
+root = Path(__file__).resolve().parents[2]
+results = root / 'results'
 
 
 def select_run(kind, folder):
     if folder is not None:
         return folder.resolve()
-    runs = [p for p in (generated / kind).glob('*') if p.is_dir()]
+    runs = [p for p in (results / kind).glob('*') if p.is_dir()]
     if len(runs) != 1:
         raise ValueError(f'Specify --{kind} when there is no unique run.')
     return runs[0]
@@ -78,7 +78,7 @@ def feature_label(name):
 
 def feature_table(folder):
     # The CSV lists every row of sol_w in display order, with MATLAB indices.
-    with (here / 'features.csv').open() as f:
+    with (root / 'data' / 'features.csv').open() as f:
         features = list(csv.DictReader(f))
     if sorted(int(r['index']) for r in features) != list(range(1, 36)):
         raise ValueError('Expected each of the 35 MATLAB indices once.')
@@ -122,7 +122,7 @@ if __name__ == '__main__':
     args = parser.parse_args()
     timings = timing_table(select_run('benchmarks', args.benchmarks))
     features = feature_table(select_run('fits', args.fits))
-    out = generated / 'tables'
+    out = results / 'tables'
     out.mkdir(exist_ok=True, parents=True)
     (out / 'timings.tex').write_text(timings)
     (out / 'feature_selection.tex').write_text(features)
