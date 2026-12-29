@@ -20,5 +20,5 @@ save(fullfile(folder,['threshold_vals_' coeffSuffix]),'ind_threshold_groups');
 info = rmfield(fit,{'w','p','groupEntry','lambda'});
 save(fullfile(folder,'run_info.mat'),'info');
 fprintf('Saved %s. Iteration limits reached: %d.\n',folder, ...
-    nnz(fit.reason=="iteration_limit_reached"));
+    nnz(fit.atLimit));
 end

@@ -21,6 +21,8 @@ function S = prepare_maxent_screening(D,empirical,penalty,method,L)
     S.full = D;
     S.L = L;
     S.last = [];
+    S.gibbsW = [];
+    S.gibbsP = [];
     if strcmp(S.model,'en') && S.alpha == 0
         return
     end

@@ -59,7 +59,7 @@ The [entry point](reproduce_results.m) checks both files against the byte counts
 | Non-overlapping group lasso | NPDHG | `script_maxent_nogl.m` |
 | Infinity norm | NPDHG | `script_maxent_inf.m` |
 
-These drivers use the paper's [141-point path](results/1_fits/wildfire_fit_inputs.m), including the initial pair, with tolerance $10^{-5}$ and a limit of 40,000 iterations per solve. The normalized parameter decreases from 1 to 0.50 in steps of 0.01 and then to 0.05 in steps of 0.005. The entry point runs the six fits in the order shown. Each solve starts from the preceding coefficient vector.
+These drivers use the paper's [141-point path](MaxentSettings.m), including the initial pair, with tolerance $10^{-5}$ and a limit of 50,000 iterations per solve. The normalized parameter decreases from 1 to 0.50 in steps of 0.01 and then to 0.05 in steps of 0.005. The entry point runs the six fits in the order shown. Each solve starts from the preceding coefficient vector.
 
 To call a driver directly, run the following from the repository root. This example returns the initial pair and two warm starts in memory.
 
@@ -69,8 +69,18 @@ install
 fit = script_maxent_en(D,reg_path(1:3),'npdhg',0.95);
 ```
 
-The group lasso and infinity-norm drivers take the first three arguments. All three accept `'npdhg'` or `'fista'`. The elastic net also accepts `'cdescent'`. Each column of `fit.w` and `fit.p` corresponds to one entry of `fit.lambda`. The first column contains zero coefficients and the prior. The vector `fit.iterations` starts with zero. The entries of `fit.reason` are `initial_pair`, `solver_test` or `iteration_limit_reached`. A return at the limit is recorded separately even if the final iterate passes the test.
+The group lasso and infinity-norm drivers take the first three arguments. All three accept `'npdhg'` or `'fista'`. The elastic net also accepts `'cdescent'`. Each column of `fit.w` and `fit.p` corresponds to one entry of `fit.lambda`. The first column contains zero coefficients and the prior. The vector `fit.iterations` starts with zero. The entries of `fit.reason` are `initial_pair`, `solver_test` or `iteration_limit_reached`. The log marks each solve that reaches 50,000 iterations. The corresponding entry of `fit.atLimit` is true even if the final iterate passes the test.
 
 Each call to `reproduce_results` creates a new directory under `results/generated/` and prints its path. The directory contains `run.log` and text copies of the entry point, shared fit settings and each driver started. A missing input or failed fit stops the run and records the error in the log. Earlier runs remain in their own directories.
 
 The entry point saves each completed path under `fullfile(out,'data','generated_data')` in a folder named for the model, solver and grid size, for example `alpha=0.95_npdhg_141`. The file `run_info.mat` contains the normalized grid, solver settings, iteration counts, stopping reasons and per-solve times in `info`. The [path time](results/2_benchmarks/README.md) in `info.totalSeconds` includes the norm setup in `info.setupSeconds` and the individual solve times in `info.seconds`. The filename prefixes identify the regularization parameters (`reg_path_`), probabilities with missing cells restored (`p_sol_`), coefficients (`w_sol_`), and first active path column for each group (`threshold_vals_`). A zero index means the group never entered. The [plotting notebook](results/figures/prob_plot_script.ipynb) is separate from the MATLAB run. See the [plotting inputs](data/README.md#plotting-inputs) for the external fire list and map layers and the [saved MATLAB inputs](data/README.md#saved-matlab-inputs) for the files needed to regenerate the figures.
+
+## Comparison with the December 26, 2026 manuscript
+
+For linear NPDHG, Section 5.3 gives $\gamma_{H^*}=1-\alpha$ for the elastic net. This is the strong convexity constant of $H$. The [solver](src/optimization_algorithms/solve_maxent.m#L18) uses the smoothness constant of $H^*$ in equation (19), namely $\gamma_{H^*}=1/(1-\alpha)$. Thus $\sigma=\tau/[t(1-\alpha)]$ for $\alpha=0.40,0.15,0.05$.
+
+The group lasso stopping inequality in Section 5.3 omits the factor $\sqrt{m_g}$ in equation (23). For a group of size $m_g$, the [code](src/optimization_algorithms/convergence_criteria/convergence_criterion_nogl.m#L22) divides the feature discrepancy by $t\sqrt{m_g}$ and checks the direction of each nonzero block. For all three penalties, the [solvers](src/optimization_algorithms/convergence_criteria/) check both the scaled subgradient error and the Gibbs probability error in the 1-norm against $10^{-5}$.
+
+The original PDF of Figure 4 contains 231 points per panel. The [notebook](results/figures/prob_plot_script.ipynb) uses the 141 points specified in Section 5.3. All 564 coefficient counts at shared points agree. The notebook converts MATLAB indices to Python indices and marks the first nonzero coefficient in each group. Sixteen of the 20 dashed lines differ in position from the original. The order of group entry is unchanged.
+
+The [five-run benchmark](results/2_benchmarks/README.md) used one MATLAB thread on an Apple M3. The authors measured the times in Table 1 on one Intel Core i7-10750H core. NPDHG had the lowest mean path time for all four models in both comparisons. Nine of the ten means decreased. For the infinity norm, the NPDHG mean increased from 289.98 to 625.76 seconds. For the same model, the forward-backward mean decreased from 2534.65 to 1301.29 seconds. The ratio of forward-backward time to NPDHG time fell from 8.74 to 2.08. These runs do not isolate the cause of the change.

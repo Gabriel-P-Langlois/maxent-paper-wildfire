@@ -1,4 +1,4 @@
-function [w_out,p_out,num_iters,restarts,reason] = fista_solver_en(w_in,pprior,t,...
+function [w_out,p_out,num_iters,restarts,reason,gibbs] = fista_solver_en(w_in,pprior,t,...
     alpha,A,tau,mu,q,Ed,max_iters,tol,restart)
 %FISTA_SOLVER_EN Fit the elastic net model by FISTA.
 %   A is n-by-m with row j equal to Phi(j) transposed. Ed is the
@@ -12,13 +12,14 @@ function [w_out,p_out,num_iters,restarts,reason] = fista_solver_en(w_in,pprior,t
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector at the last extrapolated point.
 %   num_iters counts completed iterations.
+%   gibbs is the normalized Gibbs law at w_out from the final check.
 %   reason is "solver_test" on success, including at max_iters, or
 %   "iteration_limit_reached" if the final pair fails the tests.
 %   Adaptive gradient restart is on by default. Pass false to disable it.
 %   restarts counts momentum resets.
 
     if nargin < 12
-        restart = true;
+        restart = MaxentSettings.fistaRestart;
     end
     restarts = 0;
 
@@ -53,7 +54,7 @@ function [w_out,p_out,num_iters,restarts,reason] = fista_solver_en(w_in,pprior,t
         wplus = proximal_operator_en(yk - tau*(tmp),t*tau,alpha);
 
         % Check both optimality conditions at (wplus,pplus).
-        [stop,passed] = convergence_criterion_en(num_iters,...
+        [stop,passed,gibbs] = convergence_criterion_en(num_iters,...
             max_iters,t,alpha,wplus,tmp,tol,pplus,A,pprior);
 
         % O'Donoghue and Candes, Eq. (12). Keep wplus and reset momentum.

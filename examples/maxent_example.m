@@ -17,5 +17,5 @@ tau = 1;  % A is the identity.
 mu = (1-alpha)*t;
 q = tau*mu/(1+tau*mu);
 [w,p,num_iters] = fista_solver_en(zeros(2,1),pprior,t,alpha,A, ...
-    tau,mu,q,Ed,500,1e-7);
+    tau,mu,q,Ed,MaxentSettings.maxIters,MaxentSettings.tightTol);
 end

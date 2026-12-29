@@ -33,11 +33,9 @@ try
     fprintf('%s\n%s\n',hardware,os);
     [D,grid] = wildfire_fit_inputs;
 
-    models = ["alpha=0.95"; "alpha=0.4"; "nogl"; "linf"];
-    model = [models; models; models(1:2)];
-    method = [repmat("npdhg",4,1); repmat("fista",4,1); repmat("cdescent",2,1)];
-    times = NaN(numel(model),5);
-    for repeat = 1:5
+    [model,method] = MaxentSettings.benchmarks();
+    models = unique(model);
+    for repeat = 1:MaxentSettings.repetitions
         history = cell(size(models));
         for k = 1:numel(model)
             seed = 1 + (repeat-1)*numel(model) + k;
@@ -55,29 +53,27 @@ try
                 info.repeat = repeat;
                 info.seed = seed;
                 save(file,'info');
-                if ~info.passed
-                    fprintf('FAILED %s, check stopping reasons and solution values.\n',file);
+                if ~info.valid
+                    fprintf('FAILED %s, invalid solution or timing data.\n',file);
                     continue
                 end
-                record = load(file,'info');
-                times(k,repeat) = record.info.totalSeconds;
+                fprintf('%s: %d reached the cap, %d did not converge, %d failed independent checks.\n', ...
+                    file,nnz(info.atLimit),nnz(info.reason=="iteration_limit_reached"), ...
+                    nnz(~info.accuracy.passed));
             catch err
                 fprintf('FAILED %s\n%s\n',file,getReport(err,'extended','hyperlinks','off'));
             end
         end
     end
 
-    % A missing or unsuccessful repetition leaves its mean undefined.
-    timings = [table(model,method),array2table(times, ...
-        'VariableNames',{'run1','run2','run3','run4','run5'})];
-    timings.meanSeconds = mean(times,2);
-    writetable(timings,fullfile(out,'timings.csv'));
-    assert(all(isfinite(times),'all'),'Incomplete benchmark. See %s.',fullfile(out,'run.log'));
+    timings = write_wildfire_timings(out,model,method);
     disp(timings);
 catch err
     fprintf('FAILED %s\n',getReport(err,'extended','hyperlinks','off'));
     rethrow(err);
 end
+clear cleanup  % Close the diary before checking run.log.
+verify_wildfire_benchmarks(out);
 end
 
 function fit = timePath(D,grid,model,method)

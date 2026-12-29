@@ -8,5 +8,5 @@ function [D,reg_path] = wildfire_fit_inputs
 
 verify_wildfire_inputs;
 [D.X,D.prior,D.Ed,~,~,~,D.mask,D.groups,D.empirical] = prepare_wildfire_data;
-reg_path = [1 - (0:50)/100, 0.5 - (1:90)/200];
+reg_path = MaxentSettings.grid;
 end

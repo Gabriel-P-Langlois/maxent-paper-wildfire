@@ -27,6 +27,8 @@ try
     mkdir(folder);
     fits = fullfile(root,'results','1_fits');
     % Keep the driver options and the shared path settings with the run.
+    copyfile(fullfile(root,'MaxentSettings.m'),fullfile(out,'MaxentSettings.txt'));
+    copyfile(which('solve_maxent'),fullfile(out,'solve_maxent.txt'));
     copyfile(fullfile(root,'reproduce_results.m'),fullfile(out,'reproduce_results.txt'));
     copyfile(fullfile(fits,'wildfire_fit_inputs.m'),fullfile(out,'wildfire_fit_inputs.txt'));
     copyfile(fullfile(fits,'fit_wildfire_path.m'),fullfile(out,'fit_wildfire_path.txt'));
@@ -39,7 +41,7 @@ try
         copyfile(source,fullfile(out,[name '.txt']));
     end
 
-    for alpha = [0.95 0.40 0.15 0.05]
+    for alpha = [MaxentSettings.benchmarkAlphas MaxentSettings.additionalFitAlphas]
         fprintf('START elastic net alpha=%g, NPDHG\n',alpha);
         fit = script_maxent_en(D,reg_path,'npdhg',alpha);
         save_wildfire_fit(folder,fit,D.mask);

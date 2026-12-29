@@ -1,17 +1,20 @@
-function [w_out,p_out,num_iters,reason] = cdescent_solver_en(w_in,p_in,...
-    t,alpha,A,Ed,max_iters,tol,pprior)
+function [w_out,p_out,num_iters,reason,gibbs] = cdescent_solver_en(w_in,p_in,...
+    t,alpha,A,Ed,max_iters,tol,pprior,u_in)
 %CDESCENT_SOLVER_EN Fit the elastic net model by coordinate descent.
 %   A is n-by-m with row j equal to Phi(j) transposed. Ed is the
 %   m-by-1 empirical feature mean. w_in is the m-by-1 initial dual
 %   vector. t > 0 is the regularization parameter.
 %   p_in is the n-by-1 probability vector at w_in. pprior is the fixed
 %   n-by-1 prior. At w_in = 0, p_in is the prior and pprior may be omitted.
+%   With a fixed pprior, pass [] for p_in to rebuild it from w_in.
+%   Optional u_in is A*w_in from a preceding full verification.
 %   alpha is the elastic net mixing parameter in [0,1].
 %   max_iters caps the iteration count. From iteration 40, tol bounds
 %   both the scaled subgradient error and the Gibbs L1 error.
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector at the final coefficients.
 %   num_iters counts completed iterations.
+%   gibbs is the normalized Gibbs law at w_out from the final check.
 %   reason is "solver_test" on success, including at max_iters, or
 %   "iteration_limit_reached" if the final pair fails the tests.
 
@@ -20,8 +23,16 @@ if nargin < 9
     assert(all(w_in==0),'A nonzero warm start requires the fixed prior as the ninth argument.');
     pprior = p_in;
 end
+if nargin < 10 || isempty(u_in)
+    tmp2 = A*w_in;
+else
+    tmp2 = u_in;
+end
+if isempty(p_in)
+    p_in = pprior.*exp(tmp2-max(tmp2));
+    p_in = p_in/sum(p_in);
+end
 tmp1 = ((p_in'*A)') - Ed;
-tmp2 = A*w_in;
 wplus = w_in;
 
 % Main algorithm
@@ -76,7 +87,7 @@ while ~stop
     w_in = wplus;
 
     % Check both optimality conditions at (wplus,pplus).
-    [stop,passed] = convergence_criterion_en(num_iters,...
+    [stop,passed,gibbs] = convergence_criterion_en(num_iters,...
             max_iters,t,alpha,wplus,tmp1,tol,pplus,A,pprior);
 end
 

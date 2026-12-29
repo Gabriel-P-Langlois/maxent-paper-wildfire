@@ -10,7 +10,7 @@ verifyClass(testCase,w,'double');
 verifyClass(testCase,p,'double');
 verifyEqual(testCase,w,wStar,'AbsTol',1e-12);
 verifyEqual(testCase,p,[0.5; 0.5],'AbsTol',1e-12);
-verifyLessThan(testCase,n,500);
+verifyLessThan(testCase,n,MaxentSettings.maxIters);
 predicted = [0.4; 0.6].*exp(w);
 verifyEqual(testCase,p,predicted/sum(predicted),'AbsTol',1e-12);
 verifyEqual(testCase,p + 0.15*sign(w) + 0.85*w, ...
@@ -18,6 +18,8 @@ verifyEqual(testCase,p + 0.15*sign(w) + 0.85*w, ...
 end
 
 function testFistaRestart(testCase)
+tol = MaxentSettings.tightTol;
+limit = MaxentSettings.maxIters;
 % The optimum cancels the prior log odds for each penalty.
 prior = [0.4;0.6];
 wStar = log(1.5)/2*[1;-1];
@@ -40,26 +42,28 @@ for model = ["en","nogl","linf"]
             solver = @fista_solver_inf;
             inputs = [args,{eye(2),1,0,0,pStar+t*sign(wStar)/2}];
     end
-    [~,~,~,rOff] = solver(inputs{:},500,1e-7,false);
+    [~,~,~,rOff] = solver(inputs{:},limit,tol,false);
     verifyEqual(testCase,rOff,0);
-    [w0,p0,n0,r0] = solver(inputs{:},500,1e-7);
-    [w,p,n,r] = solver(inputs{:},500,1e-7,true);
+    [w0,p0,n0,r0] = solver(inputs{:},limit,tol);
+    [w,p,n,r] = solver(inputs{:},limit,tol,true);
     verifyEqual(testCase,{w0,p0,n0,r0},{w,p,n,r});
     verifyGreaterThan(testCase,r,0);
-    verifyGreaterThanOrEqual(testCase,n,40);
-    verifyLessThan(testCase,n,500);
+    verifyGreaterThanOrEqual(testCase,n,MaxentSettings.firstCheck);
+    verifyLessThan(testCase,n,limit);
     verifyEqual(testCase,w,wStar,'AbsTol',1e-7);
     verifyEqual(testCase,p,pStar,'AbsTol',1e-7);
 end
 end
 
 function testCoordinateDescentPrior(testCase)
+limit = MaxentSettings.maxIters;
+first = MaxentSettings.firstCheck;
 A = [1 0;0 0];
 prior = [0.4;0.6];
-tol = 1e-7;
+tol = MaxentSettings.tightTol;
 w0 = zeros(2,1);
-[w,p,n] = cdescent_solver_en(w0,prior,1,0.95,A,A.'*prior,500,tol);
-verifyEqual(testCase,n,40);
+[w,p,n] = cdescent_solver_en(w0,prior,1,0.95,A,A.'*prior,limit,tol);
+verifyEqual(testCase,n,first);
 verifyEqual(testCase,w,w0);
 verifyEqual(testCase,p,prior);
 
@@ -72,9 +76,9 @@ p0 = p0/sum(p0);
 t = 0.1;
 for alpha = [0.95 0.40]
     Ed = A.'*[0.5;0.5] + t*(alpha*sign(wStar)+(1-alpha)*wStar);
-    [w,p,n] = cdescent_solver_en(w0,p0,t,alpha,A,Ed,500,tol,prior);
-    verifyGreaterThan(testCase,n,40);
-    verifyLessThan(testCase,n,500);
+    [w,p,n] = cdescent_solver_en(w0,p0,t,alpha,A,Ed,limit,tol,prior);
+    verifyGreaterThan(testCase,n,first);
+    verifyLessThan(testCase,n,limit);
     q = prior.*exp(A*w);
     verifyEqual(testCase,p,q/sum(q),'AbsTol',1e-12);
     verifyGreaterThan(testCase,w(1),0);
@@ -88,7 +92,8 @@ end
 function testCoordinateDescentPath(testCase)
 D.X = [1 0;0 0];
 D.prior = [0.4;0.6];
-D.Ed = [0.65;0];
+D.empirical = [0.65;0.35];
+D.Ed = D.X.'*D.empirical;
 D.groups = {'first','second';1,2};
 fit = script_maxent_en(D,[1 0.9 0.8],'cdescent',0.95);
 verifyEqual(testCase,fit.reason,["initial_pair" "solver_test" "solver_test"]);
@@ -107,25 +112,29 @@ verifyEqual(testCase,proximal_operator_nogl(x,1,groups), ...
 end
 
 function testStoppingRules(testCase)
+limit = MaxentSettings.maxIters;
+first = MaxentSettings.firstCheck;
 groups = {'first','second'; 1,2};
 d = [1; 0];
-verifyFalse(testCase,convergence_criterion_inf(39,500,1,d,0));
-verifyTrue(testCase,convergence_criterion_inf(40,500,1,d,0));
-verifyFalse(testCase,convergence_criterion_nogl(40,500,1,groups,2*d,0));
-verifyTrue(testCase,convergence_criterion_nogl(500,500,1,groups,2*d,0));
-verifyFalse(testCase,convergence_criterion_en(40,500,1,0.5,d,d,0));
+verifyFalse(testCase,convergence_criterion_inf(first-1,limit,1,d,0));
+verifyTrue(testCase,convergence_criterion_inf(first,limit,1,d,0));
+verifyFalse(testCase,convergence_criterion_nogl(first,limit,1,groups,2*d,0));
+verifyTrue(testCase,convergence_criterion_nogl(limit,limit,1,groups,2*d,0));
+verifyFalse(testCase,convergence_criterion_en(first,limit,1,0.5,d,d,0));
 end
 
 function testSubgradientConditions(testCase)
+limit = MaxentSettings.maxIters;
+first = MaxentSettings.firstCheck;
 % Constant scores keep the Gibbs probabilities fixed while w changes.
 A = zeros(2,3);
 p = [0.25;0.75];
 w = [1;-1;0];
-tol = 1e-5;
+tol = MaxentSettings.tol;
 groups = {'first','second';[1 2],3};
-en = @(d) convergence_criterion_en(40,500,1,0.5,w,d,tol,p,A,p);
-gl = @(d) convergence_criterion_nogl(40,500,1,groups,d,tol,w,p,A,p);
-linf = @(d) convergence_criterion_inf(40,500,1,d,tol,w,p,A,p);
+en = @(d) convergence_criterion_en(first,limit,1,0.5,w,d,tol,p,A,p);
+gl = @(d) convergence_criterion_nogl(first,limit,1,groups,d,tol,w,p,A,p);
+linf = @(d) convergence_criterion_inf(first,limit,1,d,tol,w,p,A,p);
 verifyTrue(testCase,en([-1;1;0.5]));
 verifyTrue(testCase,gl([-1;1;1]));
 verifyTrue(testCase,linf([-0.25;0.75;0]));
@@ -137,23 +146,25 @@ verifyFalse(testCase,linf([0;0;1]));
 verifyFalse(testCase,en([-1;1;0.51]));
 verifyFalse(testCase,gl([-1;1;1.01]));
 verifyFalse(testCase,linf([-0.5;0.5;0.01]));
-verifyTrue(testCase,convergence_criterion_en(40,500,1,0,w,-w,tol,p,A,p));
+verifyTrue(testCase,convergence_criterion_en(first,limit,1,0,w,-w,tol,p,A,p));
 end
 
 function testGibbsCondition(testCase)
+limit = MaxentSettings.maxIters;
+first = MaxentSettings.firstCheck;
 prior = [0.25;0.75];
-p = prior + [6e-6;-6e-6];
+tol = MaxentSettings.tol;
+p = prior + [0.6;-0.6]*tol;
 A = eye(2);
 w = zeros(2,1);
 groups = {'first','second';1,2};
-tol = 1e-5;
 % Each probability error is below tol, but the L1 error exceeds tol.
-verifyFalse(testCase,convergence_criterion_en(40,500,1,0.5,w,w,tol,p,A,prior));
-verifyFalse(testCase,convergence_criterion_nogl(40,500,1,groups,w,tol,w,p,A,prior));
-verifyFalse(testCase,convergence_criterion_inf(40,500,1,w,tol,w,p,A,prior));
-verifyFalse(testCase,convergence_criterion_inf(39,500,1,w,tol,w,prior,A,prior));
-verifyTrue(testCase,convergence_criterion_inf(40,500,1,w,tol,w,prior,A,prior));
-verifyTrue(testCase,convergence_criterion_inf(500,500,1,w,tol,w,p,A,prior));
+verifyFalse(testCase,convergence_criterion_en(first,limit,1,0.5,w,w,tol,p,A,prior));
+verifyFalse(testCase,convergence_criterion_nogl(first,limit,1,groups,w,tol,w,p,A,prior));
+verifyFalse(testCase,convergence_criterion_inf(first,limit,1,w,tol,w,p,A,prior));
+verifyFalse(testCase,convergence_criterion_inf(first-1,limit,1,w,tol,w,prior,A,prior));
+verifyTrue(testCase,convergence_criterion_inf(first,limit,1,w,tol,w,prior,A,prior));
+verifyTrue(testCase,convergence_criterion_inf(limit,limit,1,w,tol,w,p,A,prior));
 end
 
 function testPathColumns(testCase)
@@ -173,6 +184,8 @@ D.Ed = D.X.'*D.prior;
 D.groups = {'first','second';1,2};
 for method = ["npdhg","fista","cdescent"]
     fit = fit_wildfire_path(D,[1 0.99 0.98],1,method,@step);
+    verifyEqual(testCase,fit.max_iters,MaxentSettings.maxIters);
+    verifyFalse(testCase,any(fit.atLimit));
     verifyEqual(testCase,fit.seconds(1),0);
     verifyGreaterThanOrEqual(testCase,fit.seconds,zeros(1,3));
     if method=="cdescent"
@@ -193,11 +206,12 @@ end
             case "cdescent"
                 verifyEmpty(testCase,L);
         end
-        n = 40;
+        n = MaxentSettings.firstCheck;
     end
 end
 
 function testWarmStartsAndStops(testCase)
+limit = MaxentSettings.maxIters;
 D.X = eye(2);
 D.Ed = [0.5;0.5];
 D.prior = [0.4;0.6];
@@ -205,7 +219,8 @@ D.groups = {'first','second';1,2};
 fit = fit_wildfire_path(D,[1 0.99 0.98],1,'npdhg',@step);
 verifyEqual(testCase,fit.w,[0 1 2;0 -1 -2]);
 verifyEqual(testCase,fit.p,[0.4 0.6 0.4;0.6 0.4 0.6]);
-verifyEqual(testCase,fit.iterations,[0 40000 40000]);
+verifyEqual(testCase,fit.iterations,[0 limit limit]);
+verifyEqual(testCase,fit.atLimit,[false true true]);
 verifyEqual(testCase,fit.reason,["initial_pair" "solver_test" "iteration_limit_reached"]);
 
     function [w,p,n,restarts,reason] = step(w0,p0,~,~,cap,~)
@@ -228,8 +243,8 @@ D.Ed = D.X.'*D.empirical;
 D.groups = {'first','second';[1 3],2};
 grid = [1 0.99 0.98];
 for a = [0 0.4 0.95 1]
-    base = script_maxent_en(D,grid,'cdescent',a);
-    fit = script_maxent_en(D,grid,'cdescent',a,true);
+    base = script_maxent_en(D,grid,'cdescent',a,false);
+    fit = script_maxent_en(D,grid,'cdescent',a);
     verifyFalse(testCase,base.screening);
     verifyEqual(testCase,fit.screening,a~=0);
     verifyEqual(testCase,fit.retainedDimension,[3 1 1]+[0 2 2]*(a==0));
@@ -240,20 +255,24 @@ for a = [0 0.4 0.95 1]
     verifyEqual(testCase,fit.screeningSetupSeconds,fit.setupSeconds);
 end
 % A single noncontiguous group remains after screening.
-fit = script_maxent_nogl(D,grid,'npdhg',true);
+fit = script_maxent_nogl(D,grid,'npdhg');
+verifyTrue(testCase,fit.screening);
+verifyTrue(testCase,fit.npdhgRestart);
 verifyEqual(testCase,fit.retainedDimension,[3 2 2]);
 verifyEqual(testCase,fit.reason(2:3),["solver_test" "solver_test"]);
 verifyEqual(testCase,fit.groupEntry,[2;0]);
 end
 
 function testScreeningBoundsAndRestoration(testCase)
+limit = MaxentSettings.maxIters;
+tol = MaxentSettings.tol;
 D.X = [1 0;0 0];
 D.prior = [0.4;0.6];
 e = [0.65;0.35];
 D.Ed = D.X.'*e;
 S = prepare_maxent_screening(D,e,1,'cdescent',[]);
 w0 = zeros(2,1);
-[w,p,n,S,ok,restored,d] = solve_screened_maxent(S,w0,D.prior,1,0.4,500,1e-5);
+[w,p,n,S,ok,restored,d] = solve_screened_maxent(S,w0,D.prior,1,0.4,limit,tol);
 verifyTrue(testCase,ok && ~restored);
 verifyEqual(testCase,{w,p,n,d},{w0,D.prior,0,0});
 % At the exact lasso threshold the first feature must remain available.
@@ -262,19 +281,20 @@ F = D;
 F.X = eye(2);
 F.Ed = e;
 full = prepare_maxent_screening(F,e,1,'cdescent',[]);
-[~,~,~,~,ok,restored,d] = solve_screened_maxent(full,w0,F.prior,0.25,0.25,500,1e-5);
+[~,~,~,~,ok,restored,d] = solve_screened_maxent(full,w0,F.prior,0.25,0.25,limit,tol);
 verifyTrue(testCase,ok && ~restored && d==2);
-[~,~,~,S,ok,restored,d] = solve_screened_maxent(S,w0,D.prior,0.25,0.24,500,1e-5);
+[~,~,~,S,ok,restored,d] = solve_screened_maxent(S,w0,D.prior,0.25,0.24,limit,tol);
 verifyTrue(testCase,ok && ~restored && d==1);
 % Deliberately corrupt the retained mean. The reduced zero solution
 % fails full verification. The two solves share one iteration budget.
 S.last.Ed = 0.4;
-[~,~,n,~,ok,restored,~,~,reason] = solve_screened_maxent(S,w0,D.prior,0.25,0.24,41,1e-5);
+shortLimit = MaxentSettings.firstCheck+1;
+[~,~,n,~,ok,restored,~,~,reason] = solve_screened_maxent(S,w0,D.prior,0.25,0.24,shortLimit,tol);
 verifyEqual(testCase,reason,"iteration_limit_reached");
 verifyTrue(testCase,restored && ~ok);
-verifyEqual(testCase,n,41);
-[w,~,n,~,ok,restored] = solve_screened_maxent(S,w0,D.prior,0.25,0.24,500,1e-5);
-verifyTrue(testCase,restored && ok && w(1)>0 && n<500);
+verifyEqual(testCase,n,shortLimit);
+[w,~,n,~,ok,restored] = solve_screened_maxent(S,w0,D.prior,0.25,0.24,limit,tol);
+verifyTrue(testCase,restored && ok && w(1)>0 && n<limit);
 end
 
 function testSignedScreening(testCase)
@@ -286,26 +306,85 @@ D.groups = {'first','second';1,2};
 S = prepare_maxent_screening(D,D.empirical,'inf','fista',1);
 verifyEqual(testCase,maxent_screening_rule(S,zeros(2,1),0.25,0.249),[1;-1]);
 for method = ["npdhg","fista"]
-    fit = script_maxent_inf(D,[1 0.996],method,true);
+    fit = script_maxent_inf(D,[1 0.996],method);
+    verifyTrue(testCase,fit.screening);
+    verifyEqual(testCase,fit.npdhgRestart,method=="npdhg");
     verifyEqual(testCase,fit.retainedDimension,[2 1]);
     verifyEqual(testCase,fit.w(1,2),-fit.w(2,2),'AbsTol',1e-10);
-    verifyEqual(testCase,fit.p(1,2),0.525-fit.lambda(2)/2,'AbsTol',1e-5);
+    verifyEqual(testCase,fit.p(1,2),0.525-fit.lambda(2)/2,'AbsTol',MaxentSettings.tol);
     verifyEqual(testCase,fit.reason(2),"solver_test");
 end
 end
 
+function testScreeningGibbsReuse(testCase)
+tol = MaxentSettings.tightTol;
+% A capped primal iterate can differ from the law at the returned w.
+D.X = eye(2);
+D.prior = [0.5;0.5];
+D.Ed = [0.8;0.2];
+D.groups = {'first','second';1,2};
+for penalty = {0.4,0.95,'nogl','inf'}
+    for method = ["npdhg","fista"]
+        fresh = prepare_maxent_screening(D,D.Ed,penalty{1},method,1);
+        [w,p,~,S,ok] = solve_screened_maxent(fresh,zeros(2,1),D.prior,0.3,0.1,1,tol);
+        q = D.prior.*exp(w-max(w));
+        q = q/sum(q);
+        verifyFalse(testCase,ok);
+        verifyGreaterThan(testCase,norm(p-q,1),1e-7);
+        verifyEqual(testCase,S.gibbsW,w);
+        verifyEqual(testCase,S.gibbsP,q);
+        verifyEqual(testCase,maxent_screening_rule(S,w,0.1,0.09), ...
+            maxent_screening_rule(fresh,w,0.1,0.09));
+        other = -w;
+        verifyEqual(testCase,maxent_screening_rule(S,other,0.1,0.09), ...
+            maxent_screening_rule(fresh,other,0.1,0.09));
+    end
+end
+end
+
+function testScreenedCoordinateInitialization(testCase)
+tol = MaxentSettings.tightTol;
+limit = MaxentSettings.maxIters;
+D.X = [1 0;0 0];
+D.prior = [0.4;0.6];
+e = [0.65;0.35];
+D.Ed = D.X.'*e;
+S = prepare_maxent_screening(D,e,1,'cdescent',[]);
+% Project a nonzero coefficient out of the warm start.
+w0 = [0.01;1e-4];
+u = D.X*w0;
+p0 = D.prior.*exp(u-max(u));
+p0 = p0/sum(p0);
+[w,p,n,S,ok,restored,d] = solve_screened_maxent(S,w0,p0,0.25,0.24,limit,tol);
+verifyTrue(testCase,ok && ~restored && d==1);
+[x,q,k] = cdescent_solver_en(w0(1),p0,0.24,1,D.X(:,1),D.Ed(1),limit,tol,D.prior);
+verifyEqual(testCase,{w,p,n},{[x;0],q,k});
+% Force restoration at a nonzero restricted solution.
+S.last.Ed = 0.67;
+[w,~,~,S,ok,restored] = solve_screened_maxent(S,w0,p0,0.25,0.24,limit,tol);
+verifyTrue(testCase,ok && restored);
+u = D.X*w;
+q = D.prior.*exp(u-max(u));
+verifyEqual(testCase,S.gibbsP,q/sum(q));
+verifyEqual(testCase,S.gibbsW,w);
+end
+
 function testFinalIteration(testCase)
+tightTol = MaxentSettings.tightTol;
+limit = MaxentSettings.maxIters;
+first = MaxentSettings.firstCheck;
+tol = MaxentSettings.tol;
 % Both checks pass on the first scheduled test. Perturb either one.
 p = [0.5;0.5]; A = eye(2); w = zeros(2,1);
 groups = {'first','second';1,2};
-for cap = [1 40]
+for cap = [1 first limit]
     for k = 1:3
         q = p; d = w;
         if k==2, q = p+[0.01;-0.01]; end
         if k==3, d(1) = 2; end
-        [s1,c1] = convergence_criterion_en(cap,cap,1,1,w,d,1e-5,q,A,p);
-        [s2,c2] = convergence_criterion_nogl(cap,cap,1,groups,d,1e-5,w,q,A,p);
-        [s3,c3] = convergence_criterion_inf(cap,cap,1,d,1e-5,w,q,A,p);
+        [s1,c1] = convergence_criterion_en(cap,cap,1,1,w,d,tol,q,A,p);
+        [s2,c2] = convergence_criterion_nogl(cap,cap,1,groups,d,tol,w,q,A,p);
+        [s3,c3] = convergence_criterion_inf(cap,cap,1,d,tol,w,q,A,p);
         verifyTrue(testCase,s1 && s2 && s3);
         verifyEqual(testCase,[c1 c2 c3],repmat(k==1,1,3));
     end
@@ -313,12 +392,12 @@ end
 % Find the first passing step of a nonstationary coordinate descent run.
 D = [1 0;0 0]; prior = [0.4;0.6]; Ed = [0.65;0];
 args = {w,prior,0.1,0.95,D,Ed};
-[~,~,n] = cdescent_solver_en(args{:},500,1e-7,prior);
-verifyGreaterThan(testCase,n,40);
-verifyLessThan(testCase,n,500);
-[~,~,count,reason] = cdescent_solver_en(args{:},n,1e-7,prior);
+[~,~,n] = cdescent_solver_en(args{:},limit,tightTol,prior);
+verifyGreaterThan(testCase,n,first);
+verifyLessThan(testCase,n,limit);
+[~,~,count,reason] = cdescent_solver_en(args{:},n,tightTol,prior);
 verifyEqual(testCase,{count,reason},{n,"solver_test"});
-[~,~,count,reason] = cdescent_solver_en(args{:},n-1,1e-7,prior);
+[~,~,count,reason] = cdescent_solver_en(args{:},n-1,tightTol,prior);
 verifyEqual(testCase,{count,reason},{n-1,"iteration_limit_reached"});
 end
 
@@ -336,7 +415,7 @@ for pass = [true false]
         expected = "iteration_limit_reached";
     end
     inputs = {w,prior,t};
-    final = {Ed,1,1e-7};
+    final = {Ed,1,MaxentSettings.tightTol};
     [~,~,~,~,r1] = npdhg_solver_en_linear(inputs{:},a,A,tau,tau/mu,theta,final{:},true);
     [~,~,~,~,r2] = npdhg_solver_en_sublinear(inputs{:},1,A,2,0.5,0,final{:},true);
     [~,~,~,~,r3] = npdhg_solver_nogl(inputs{:},groups,A,2,0.5,0,final{:},true);
@@ -368,9 +447,65 @@ D.empirical = [0.55;0.45];
 D.Ed = D.X.'*D.empirical;
 D.groups = {'first','second';[1 2],3};
 for screening = [false true]
-    fit = script_maxent_en(D,[1 0.9],'npdhg',0.95,screening,true);
+    fit = script_maxent_en(D,[1 0.9],'npdhg',0.95,screening);
+    verifyTrue(testCase,fit.npdhgRestart);
     verifyEqual(testCase,fit.reason(2),"solver_test");
     verifyGreaterThan(testCase,fit.restarts(2),0);
     verifyEqual(testCase,fit.retainedDimension(2),3-double(screening));
 end
+fit = script_maxent_en(D,[1 0.9],'npdhg',0.95,true,false);
+verifyFalse(testCase,fit.npdhgRestart);
+verifyEqual(testCase,fit.restarts(2),0);
+end
+
+function testBenchmarkTiming(testCase)
+root = fileparts(fileparts(mfilename('fullpath')));
+testCase.applyFixture(matlab.unittest.fixtures.PathFixture(fullfile(root,'results','2_benchmarks')));
+folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+out = folder.Folder;
+D.X = eye(2);
+D.prior = [0.5;0.5];
+D.Ed = D.prior;
+[models,methods] = MaxentSettings.benchmarks();
+model = models(1);
+method = methods(1);
+fit.name = char(model);
+fit.method = char(method);
+fit.lambda = [1 0.1];
+fit.tol = MaxentSettings.tol;
+fit.w = zeros(2,2);
+fit.max_iters = MaxentSettings.maxIters;
+fit.iterations = [0 fit.max_iters];
+fit.atLimit = [false true];
+fit.setupSeconds = 1;
+runs = 1:MaxentSettings.repetitions;
+for j = runs
+    fit.seconds = [0 j];
+    fit.totalSeconds = 1+j;
+    fit.p = [D.prior D.prior];
+    fit.reason = ["initial_pair" "solver_test"];
+    if j==1
+        fit.p(:,2) = [0.8;0.2];
+        fit.reason(2) = "iteration_limit_reached";
+    end
+    info = check_wildfire_fit(D,fit,[]);
+    verifyTrue(testCase,info.valid && info.atLimit(2));
+    verifyEqual(testCase,info.passed,j~=1);
+    verifyEqual(testCase,info.accuracy.gibbs(2)>fit.tol,j==1);
+    verifyEqual(testCase,info.accuracy.subgradient(2)>fit.tol,j==1);
+    file = fullfile(out,sprintf('run%d_%s_%s.mat',j,model,method));
+    save(file,'info');
+end
+write_wildfire_timings(out,model,method);
+T = readtable(fullfile(out,'timings.csv'),'TextType','string');
+verifyEqual(testCase,[T.model T.method],[model method]);
+verifyEqual(testCase,T{:,3:end-1},1+runs);
+verifyEqual(testCase,T.meanSeconds,1+(1+numel(runs))/2);
+delete(file);
+verifyError(testCase,@() write_wildfire_timings(out,model,method),'maxent:IncompleteBenchmark');
+fit.p(:,2) = [1.1;-0.1];
+info = check_wildfire_fit(D,fit,[]);
+verifyFalse(testCase,info.valid);
+save(file,'info');
+verifyError(testCase,@() write_wildfire_timings(out,model,method),'maxent:IncompleteBenchmark');
 end

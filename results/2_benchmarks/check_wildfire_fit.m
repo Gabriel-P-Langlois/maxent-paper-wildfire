@@ -25,16 +25,20 @@ for i = 1:n
     q = exp(x-shift);
     Z = sum(q);
     A.gibbs(i) = norm(q/Z-p,1);
-    r = D.Ed - sum(D.X.*p,1).';
+    r = D.Ed - D.X.'*p;
     [H,A.subgradient(i)] = penaltyCheck(D,fit.name,w,r,t);
     A.objective(i) = dot(D.Ed,w)-t*H-shift-log(Z);
 end
-A.passed = all(isfinite(fit.w),1) & all(isfinite(fit.p) & fit.p>=0,1) & ...
-    A.massError<=1e-10 & isfinite(A.objective) & ...
-    A.gibbs<=fit.tol & A.subgradient<=fit.tol;
+valid = all(isfinite(fit.w),1) & all(isfinite(fit.p) & fit.p>=0,1) & ...
+    A.massError<=MaxentSettings.massTol & isfinite(A.objective) & ...
+    isfinite(A.gibbs) & isfinite(A.subgradient) & isfinite(fit.lambda) & fit.lambda>0;
+A.passed = valid & A.gibbs<=fit.tol & A.subgradient<=fit.tol;
 info.accuracy = A;
-info.passed = all(fit.reason(2:end)=="solver_test") && all(A.passed) && ...
-    isfinite(fit.totalSeconds) && fit.totalSeconds==fit.setupSeconds+sum(fit.seconds);
+% A finite, completed path has a time even when a residual exceeds tol.
+info.valid = all(valid) && isfinite(fit.setupSeconds) && fit.setupSeconds>=0 && ...
+    fit.seconds(1)==0 && all(fit.seconds(2:end)>0) && isfinite(fit.totalSeconds) && ...
+    fit.totalSeconds==fit.setupSeconds+sum(fit.seconds);
+info.passed = info.valid && all(fit.reason(2:end)=="solver_test") && all(A.passed);
 info.comparisons = struct;
 if isempty(history), history = {}; end
 for j = 1:numel(history)

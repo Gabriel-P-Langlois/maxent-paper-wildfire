@@ -47,7 +47,7 @@ Cell 5 uses the following MAT files to generate monthly NetCDF maps. Cells 23 an
 
 The elastic net filenames use `alpha=0.95`, `alpha=0.4`, `alpha=0.15` or `alpha=0.05`. The other models use `nogl` and `linf`. The suffix is `,min_path=0.05.mat`. The entry point `reproduce_results` saves each fit under `data/generated_data/<model>_<solver>_<grid size>/` inside a new run directory. For example, `nogl_npdhg_141/run_info.mat` stores the grid, iteration counts and stopping reasons for the group lasso fit. The infinity-norm coefficient and threshold filenames retain the original `linf=` prefix before the comma.
 
-The notebook still uses the original `../gpl_analysis/` and `../sav_files/` paths for saved solutions and NetCDF files. The map inputs above do not suffice to regenerate every figure.
+Set `run_dir` in cell 3 to the run containing the six 141-point NPDHG fits. Run through cell 23 to regenerate Figures 1–4. Cell 9 writes the 24 NetCDF maps to `pred_fire_prob_dfs/` and the plotting cells write the eight figure files to `figures/`, both under `run_dir`.
 
 ## Planned Zenodo release
 

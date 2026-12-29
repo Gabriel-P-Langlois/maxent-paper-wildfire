@@ -1,4 +1,4 @@
-function [w_out,p_out,num_iters,restarts,reason] = fista_solver_nogl(w_in,pprior,t,groups,...
+function [w_out,p_out,num_iters,restarts,reason,gibbs] = fista_solver_nogl(w_in,pprior,t,groups,...
     A,tau,mu,q,Ed,max_iters,tol,restart)
 %FISTA_SOLVER_NOGL Fit the non-overlapping group lasso model by FISTA.
 %   A is n-by-m with row j equal to Phi(j) transposed. Ed is the
@@ -13,13 +13,14 @@ function [w_out,p_out,num_iters,restarts,reason] = fista_solver_nogl(w_in,pprior
 %   w_out is the final m-by-1 coefficient vector. p_out is the n-by-1
 %   probability vector at the last extrapolated point.
 %   num_iters counts completed iterations.
+%   gibbs is the normalized Gibbs law at w_out from the final check.
 %   reason is "solver_test" on success, including at max_iters, or
 %   "iteration_limit_reached" if the final pair fails the tests.
 %   Adaptive gradient restart is on by default. Pass false to disable it.
 %   restarts counts momentum resets.
 
     if nargin < 12
-        restart = true;
+        restart = MaxentSettings.fistaRestart;
     end
     restarts = 0;
 
@@ -54,7 +55,7 @@ function [w_out,p_out,num_iters,restarts,reason] = fista_solver_nogl(w_in,pprior
         wplus = proximal_operator_nogl(yk - tau*(tmp),t*tau,groups);
 
         % Check both optimality conditions at (wplus,pplus).
-        [stop,passed] = convergence_criterion_nogl(num_iters,max_iters,...
+        [stop,passed,gibbs] = convergence_criterion_nogl(num_iters,max_iters,...
                 t,groups,tmp,tol,wplus,pplus,A,pprior);
 
         % O'Donoghue and Candes, Eq. (12). Keep wplus and reset momentum.

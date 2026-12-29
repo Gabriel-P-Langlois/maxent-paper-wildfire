@@ -1,4 +1,4 @@
-function [stop,passed] = convergence_criterion_nogl(num_iters,max_iters,...
+function [stop,passed,gibbs] = convergence_criterion_nogl(num_iters,max_iters,...
                 t,groups,diff,tol,w,p,A,pprior)
 %CONVERGENCE_CRITERION_NOGL Check the non-overlapping group lasso stopping rule.
 %   diff is the m-by-1 difference A' * p - Ed. t > 0 is the regularization
@@ -9,8 +9,10 @@ function [stop,passed] = convergence_criterion_nogl(num_iters,max_iters,...
 %   against tol. All calls stop at max_iters.
 %   Pass [] for both counters to check a recovered pair directly.
 %   passed distinguishes convergence from an unsuccessful final check.
+%   gibbs is the normalized distribution at w when checked, else [].
+    gibbs = [];
     final = ~isempty(num_iters) && num_iters >= max_iters;
-    if ~isempty(num_iters) && num_iters < 40 && ~final
+    if ~isempty(num_iters) && num_iters < MaxentSettings.firstCheck && ~final
         stop = false;
         passed = false;
         return
@@ -38,7 +40,7 @@ function [stop,passed] = convergence_criterion_nogl(num_iters,max_iters,...
     end
     % Evaluate both conditions at the cap, even if the first one fails.
     if final || isempty(num_iters) || ok
-        gibbsOK = gibbs_condition(w,p,A,pprior,tol);
+        [gibbsOK,gibbs] = gibbs_condition(w,p,A,pprior,tol);
         passed = ok && gibbsOK;
     else
         passed = false;

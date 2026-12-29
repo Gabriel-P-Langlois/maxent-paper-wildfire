@@ -11,10 +11,17 @@ function mark = maxent_screening_rule(S,w,tPrev,t)
         return
     end
 
-    % The preceding solver need not have returned the Gibbs law at w.
-    u = D.X*w;
-    p = D.prior.*exp(u-max(u));
-    p = p/sum(p);
+    % Reuse the full Gibbs check at exactly these coefficients. The
+    % solver's primal iterate can differ from the Gibbs law at w.
+    if ~isempty(S.gibbsP) && isequal(w,S.gibbsW)
+        p = S.gibbsP;
+    elseif ~any(w)
+        p = D.prior/sum(D.prior);
+    else
+        u = D.X*w;
+        p = D.prior.*exp(u-max(u));
+        p = p/sum(p);
+    end
     if any(~isfinite(p) | p <= 0)
         return
     end
