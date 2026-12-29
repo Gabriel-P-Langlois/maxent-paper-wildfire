@@ -1,0 +1,36 @@
+index,group,feature
+1,Fire weather,Tmax
+3,Fire weather,Prec
+4,Fire weather,Wind
+5,Fire weather,FM1000
+18,Fire weather,Tmin_max3
+27,Fire weather,Lightning
+19,Fire weather,Tmin_max7
+2,Fire weather,VPD
+8,Fire weather,Tmin
+14,Fire weather,VPD_max3
+15,Fire weather,VPD_max7
+16,Fire weather,Tmax_max3
+17,Fire weather,Tmax_max7
+24,Fire weather,SWE_max
+7,Fire weather,FFWI_max7
+23,Fire weather,SWE_mean
+20,Topography,Slope
+21,Topography,Southness
+26,Vegetation,Biomass
+35,Vegetation,Shrub
+29,Vegetation,Forest
+30,Vegetation,Grassland
+9,Human,Camp_dist
+10,Human,Camp_num
+31,Human,Urban
+33,Human,Popdensity
+11,Human,Road_dist
+34,Human,Housedensity
+13,Antecedent,Avgprec_2mo
+6,Antecedent,AvgVPD_3mo
+28,Antecedent,Antprec_lag1
+32,Antecedent,Antprec_lag2
+12,Antecedent,Avgprec_4mo
+22,Antecedent,AvgVPD_2mo
+25,Antecedent,AvgSWE_3mo

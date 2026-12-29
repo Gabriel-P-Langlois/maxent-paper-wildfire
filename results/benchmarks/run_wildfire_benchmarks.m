@@ -1,21 +1,14 @@
 function out = run_wildfire_benchmarks
 %RUN_WILDFIRE_BENCHMARKS Time five repetitions of the ten wildfire paths.
 %   Start MATLAB with -singleCompThread from the repository root.
-%   out is a new directory under results/generated. Each MAT file holds
+%   out is a new directory under results/generated/benchmarks. Each MAT file holds
 %   one timing record. timings.csv gives the individual times and means.
 
-parent = fullfile(fileparts(fileparts(mfilename('fullpath'))),'generated');
-if ~isfolder(parent)
-    mkdir(parent);
-end
-out = tempname(parent);
-[ok,msg] = mkdir(out);
-assert(ok && isempty(msg),'Could not create a new run directory at %s.',out);
+install;
+out = new_wildfire_run('benchmarks');
 diary(fullfile(out,'run.log'));
 cleanup = onCleanup(@() diary('off'));
-fprintf('Run directory: %s\n',out);
 try
-    install;
     threads = maxNumCompThreads;
     fprintf('MATLAB %s, %s, %d computational thread(s), %s\n', ...
         version,computer,threads,char(datetime('now')));
@@ -41,7 +34,7 @@ try
             seed = 1 + (repeat-1)*numel(model) + k;
             rng(seed,'twister');
             fprintf('START run %d, %s, %s, seed %d\n',repeat,model(k),method(k),seed);
-            file = fullfile(out,sprintf('run%d_%s_%s.mat',repeat,model(k),method(k)));
+            file = benchmark_file(out,repeat,model(k),method(k));
             try
                 fit = timePath(D,grid,model(k),char(method(k)));
                 idx = find(models==model(k));

@@ -177,6 +177,32 @@ verifyEqual(testCase,reshape_probability(p,mask,2), ...
     [p(1,:); NaN NaN; NaN NaN; p(2,:)]);
 end
 
+function testSavedFitLayout(testCase)
+folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
+verifyEqual(testCase,wildfire_model_name("alpha=0.4"),'elastic_net_alpha_040');
+verifyEqual(testCase,wildfire_model_name('nogl'),'group_lasso');
+verifyEqual(testCase,benchmark_file(folder.Folder,2,'alpha=0.95','npdhg'), ...
+    fullfile(folder.Folder,'run_02_elastic_net_alpha_095_npdhg.mat'));
+fit.name = 'linf';
+fit.lambda = [1 0.5];
+fit.p = [0.5 0.4; 0.5 0.6];
+fit.w = [0 1; 0 -1];
+fit.groupEntry = [2; 2];
+fit.atLimit = [false false];
+out = save_wildfire_fit(folder.Folder,fit,false(2,1));
+verifyEqual(testCase,out,fullfile(folder.Folder,'infinity_norm'));
+check = load(fullfile(out,'coefficients.mat'));
+verifyEqual(testCase,check.sol_w,fit.w);
+check = load(fullfile(out,'probabilities.mat'));
+verifyEqual(testCase,check.reshaped_sol_p,fit.p);
+check = load(fullfile(out,'regularization_path.mat'));
+verifyEqual(testCase,check.lambda,fit.lambda);
+check = load(fullfile(out,'group_entries.mat'));
+verifyEqual(testCase,check.ind_threshold_groups,fit.groupEntry);
+check = load(fullfile(out,'run_info.mat'));
+verifyEqual(testCase,check.info.name,fit.name);
+end
+
 function testPathTiming(testCase)
 D.X = diag([2 1]);
 D.prior = [0.4;0.6];
@@ -459,8 +485,6 @@ verifyEqual(testCase,fit.restarts(2),0);
 end
 
 function testBenchmarkTiming(testCase)
-root = fileparts(fileparts(mfilename('fullpath')));
-testCase.applyFixture(matlab.unittest.fixtures.PathFixture(fullfile(root,'results','2_benchmarks')));
 folder = testCase.applyFixture(matlab.unittest.fixtures.TemporaryFolderFixture);
 out = folder.Folder;
 D.X = eye(2);
@@ -493,7 +517,7 @@ for j = runs
     verifyEqual(testCase,info.passed,j~=1);
     verifyEqual(testCase,info.accuracy.gibbs(2)>fit.tol,j==1);
     verifyEqual(testCase,info.accuracy.subgradient(2)>fit.tol,j==1);
-    file = fullfile(out,sprintf('run%d_%s_%s.mat',j,model,method));
+    file = benchmark_file(out,j,model,method);
     save(file,'info');
 end
 write_wildfire_timings(out,model,method);

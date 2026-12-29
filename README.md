@@ -4,7 +4,7 @@ MATLAB code for [Efficient first-order algorithms for large-scale, non-smooth ma
 
 ## Solve a two-cell problem
 
-Start MATLAB in the repository root. The [example](examples/maxent_example.m) and [tests](tests/test_maxent.m) use double precision and require no wildfire data. The [installer](install.m) adds the root, source, example and fitting directories to the current MATLAB session.
+Start MATLAB in the repository root. The [example](examples/maxent_example.m) and [tests](tests/test_maxent.m) use double precision and require no wildfire data. The [installer](install.m) adds the root, source, example, fitting and benchmark directories to the current MATLAB session.
 
 ```matlab
 install
@@ -51,7 +51,7 @@ The [input inventory](data/README.md) and [manifest](data/manifest.csv) list sou
 out = reproduce_results;
 ```
 
-The [entry point](reproduce_results.m) checks both files against the byte counts and SHA-256 checksums in the manifest and prepares the data once for the three [fit drivers](results/1_fits/). It logs any failure and stops. Run [`verify_wildfire_inputs`](verify_wildfire_inputs.m) from the repository root to check the inputs without starting a fit.
+The [entry point](reproduce_results.m) checks both files against the byte counts and SHA-256 checksums in the manifest and prepares the data once for the three [fit drivers](results/fits/). It logs any failure and stops. Run [`verify_wildfire_inputs`](verify_wildfire_inputs.m) from the repository root to check the inputs without starting a fit.
 
 | Model | Solver | Driver |
 | --- | --- | --- |
@@ -71,9 +71,22 @@ fit = script_maxent_en(D,reg_path(1:3),'npdhg',0.95);
 
 The group lasso and infinity-norm drivers take the first three arguments. All three accept `'npdhg'` or `'fista'`. The elastic net also accepts `'cdescent'`. Each column of `fit.w` and `fit.p` corresponds to one entry of `fit.lambda`. The first column contains zero coefficients and the prior. The vector `fit.iterations` starts with zero. The entries of `fit.reason` are `initial_pair`, `solver_test` or `iteration_limit_reached`. The log marks each solve that reaches 50,000 iterations. The corresponding entry of `fit.atLimit` is true even if the final iterate passes the test.
 
-Each call to `reproduce_results` creates a new directory under `results/generated/` and prints its path. The directory contains `run.log` and text copies of the entry point, shared fit settings and each driver started. A missing input or failed fit stops the run and records the error in the log. Earlier runs remain in their own directories.
+Each call to `reproduce_results` creates a dated directory under `results/generated/fits/` and prints its path. The name records the solver, grid size and start time, for example `npdhg_141_2026-12-27_102136`. A numeric suffix distinguishes runs started in the same second. The directory contains `run.log`, source snapshots in `source/` and one [subdirectory per model](data/README.md#saved-matlab-inputs). A failed fit stops the run. Earlier runs remain in their own directories.
 
-The entry point saves each completed path under `fullfile(out,'data','generated_data')` in a folder named for the model, solver and grid size, for example `alpha=0.95_npdhg_141`. The file `run_info.mat` contains the normalized grid, solver settings, iteration counts, stopping reasons and per-solve times in `info`. The [path time](results/2_benchmarks/README.md) in `info.totalSeconds` includes the norm setup in `info.setupSeconds` and the individual solve times in `info.seconds`. The filename prefixes identify the regularization parameters (`reg_path_`), probabilities with missing cells restored (`p_sol_`), coefficients (`w_sol_`), and first active path column for each group (`threshold_vals_`). A zero index means the group never entered. The [plotting notebook](results/figures/prob_plot_script.ipynb) is separate from the MATLAB run. See the [plotting inputs](data/README.md#plotting-inputs) for the external fire list and map layers and the [saved MATLAB inputs](data/README.md#saved-matlab-inputs) for the files needed to regenerate the figures.
+For the [timing comparison](results/benchmarks/README.md), run `install` and then `run_wildfire_benchmarks` in a single-threaded MATLAB session. The benchmark saves its records under `results/generated/benchmarks/`. The [shared settings](MaxentSettings.m) specify the grid, tolerance, iteration limit and repetition count.
+
+## Regenerate the paper figures and tables
+
+Use the saved fits and benchmark records. The [figure script](results/figures/generate_figures.py) also needs the [map layers, prior and fire list](data/README.md#plotting-inputs). The [table script](results/tables/generate_tables.py) reads the saved coefficient paths and `timings.csv`. Both scripts run from the repository root.
+
+```sh
+python3 results/figures/generate_figures.py
+python3 results/tables/generate_tables.py
+```
+
+With multiple runs, pass `--fits PATH` to select a fit directory and `--benchmarks PATH` to select a benchmark directory for the tables. The scripts use the unique run of each requested type by default. The [notebook](results/figures/wildfire_figures.ipynb) calls the same plotting functions.
+
+The scripts write Figures 1–4 to `results/generated/figures/` and Tables 1–2 to `results/generated/tables/`. Regenerating the figures and tables replaces the previous exports. The MAT files and timing CSV remain unchanged. The two LaTeX tables use `booktabs`.
 
 ## Comparison with the December 26, 2026 manuscript
 
@@ -81,6 +94,6 @@ For linear NPDHG, Section 5.3 gives $\gamma_{H^*}=1-\alpha$ for the elastic net.
 
 The group lasso stopping inequality in Section 5.3 omits the factor $\sqrt{m_g}$ in equation (23). For a group of size $m_g$, the [code](src/optimization_algorithms/convergence_criteria/convergence_criterion_nogl.m#L22) divides the feature discrepancy by $t\sqrt{m_g}$ and checks the direction of each nonzero block. For all three penalties, the [solvers](src/optimization_algorithms/convergence_criteria/) check both the scaled subgradient error and the Gibbs probability error in the 1-norm against $10^{-5}$.
 
-The original PDF of Figure 4 contains 231 points per panel. The [notebook](results/figures/prob_plot_script.ipynb) uses the 141 points specified in Section 5.3. All 564 coefficient counts at shared points agree. The notebook converts MATLAB indices to Python indices and marks the first nonzero coefficient in each group. Sixteen of the 20 dashed lines differ in position from the original. The order of group entry is unchanged.
+The original PDF of Figure 4 contains 231 points per panel. The [notebook](results/figures/wildfire_figures.ipynb) uses the 141 points specified in Section 5.3. All 564 coefficient counts at shared points agree. The notebook converts MATLAB indices to Python indices and marks the first nonzero coefficient in each group. Sixteen of the 20 dashed lines differ in position from the original. The order of group entry is unchanged.
 
-The [five-run benchmark](results/2_benchmarks/README.md) used one MATLAB thread on an Apple M3. The authors measured the times in Table 1 on one Intel Core i7-10750H core. NPDHG had the lowest mean path time for all four models in both comparisons. Nine of the ten means decreased. For the infinity norm, the NPDHG mean increased from 289.98 to 625.76 seconds. For the same model, the forward-backward mean decreased from 2534.65 to 1301.29 seconds. The ratio of forward-backward time to NPDHG time fell from 8.74 to 2.08. These runs do not isolate the cause of the change.
+The [five-run benchmark](results/benchmarks/README.md) used one MATLAB thread on an Apple M3. The authors measured the times in Table 1 on one Intel Core i7-10750H core. NPDHG had the lowest mean path time for all four models in both comparisons. Nine of the ten means decreased. For the infinity norm, the NPDHG mean increased from 289.98 to 625.76 seconds. For the same model, the forward-backward mean decreased from 2534.65 to 1301.29 seconds. The ratio of forward-backward time to NPDHG time fell from 8.74 to 2.08. These runs do not isolate the cause of the change.

@@ -4,7 +4,7 @@ runs = 1:MaxentSettings.repetitions;
 times = NaN(numel(model),numel(runs));
 for k = 1:numel(model)
     for j = runs
-        file = fullfile(out,sprintf('run%d_%s_%s.mat',j,model(k),method(k)));
+        file = benchmark_file(out,j,model(k),method(k));
         if ~isfile(file), continue; end
         record = load(file,'info');
         if record.info.valid

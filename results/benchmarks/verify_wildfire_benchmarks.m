@@ -11,7 +11,7 @@ assert(isequal(string(T.Properties.VariableNames),["model","method","run"+string
 assert(isequal(T.model,model) && isequal(T.method,method));
 for k = 1:numel(model)
     for j = runs
-        v = load(fullfile(out,sprintf('run%d_%s_%s.mat',j,T.model(k),T.method(k))),'info');
+        v = load(benchmark_file(out,j,T.model(k),T.method(k)),'info');
         u = v.info;
         assert(u.valid && strcmp(u.name,T.model(k)) && strcmp(u.method,T.method(k)));
         assert(u.repeat==j && u.seed==1+numel(model)*(j-1)+k);
