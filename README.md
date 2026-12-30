@@ -122,7 +122,7 @@ The benchmark saves the path records, log and `timings.csv` in a dated directory
 
 ## Regenerate the paper figures and tables
 
-To reproduce Figures 1–4 and Tables 1–2 without running MATLAB, download `maxent-wildfire-results.zip` and `maxent-wildfire-results.zip.sha256` from the [GitHub release](https://github.com/Gabriel-P-Langlois/maxent-paper-wildfire/releases) for your version. Save both files in the repository root. On macOS or Linux, verify the SHA-256 checksum and extract the archive there.
+To reproduce Figures 1–4 and Tables 1–2 without running MATLAB, download `maxent-wildfire-results.zip` and `maxent-wildfire-results.zip.sha256` from the [GitHub release](https://github.com/Gabriel-P-Langlois/MaxEntWildfire/releases) for your version. Save both files in the repository root. On macOS or Linux, verify the SHA-256 checksum and extract the archive there.
 
 ```sh
 shasum -a 256 -c maxent-wildfire-results.zip.sha256 && unzip -n maxent-wildfire-results.zip
