@@ -19,3 +19,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
+
+Third-party data
+
+The WUMI fire list in data/west_US_fires_1984_2020.txt is reproduced
+unchanged from SMLFire1.0. See data/manifest.csv for the source and
+README.md for the data attribution and licensing information.

@@ -13,14 +13,14 @@ __pycache__/
 /SEASFire/
 /clim_fire_freq_12km_w2020_data.h5
 /data/clim_fire_freq_12km_w2020_data.h5
-/data/west_US_fires_1984_2020.txt
 /data/local/
 /local_settings.m
 /.venv/
 
 # Generated results and local working notes
 /data/generated_data/
-/results/
+# The six full probability paths are distributed in the GitHub release.
+/results/fits/*/*/probabilities.mat
 /maxent_reference/
 /_plan_for_repo.md
 /note_for_ai.txt

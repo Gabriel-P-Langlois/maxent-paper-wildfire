@@ -12,7 +12,7 @@ curl -fL -o data/local/clim_fire_freq_12km_w2020_data.h5 \
   'https://zenodo.org/records/7277980/files/clim_fire_freq_12km_w2020_data.h5?download=1'
 ```
 
-The [manifest](../data/manifest.csv) lists file sizes and SHA-256 checksums. The fire list and map layers below are optional for reading the monthly data. To download and verify them together, run `python src/postprocessing/download_plot_data.py` from the repository root. The [script](../src/postprocessing/download_plot_data.py) saves the fire list in `data/` and the map layers in `data/local/maps/`. For a manual download, keep the four files for each EPA layer together.
+The [manifest](../data/manifest.csv) lists file sizes and SHA-256 checksums. The fire list and map layers below are optional for reading the monthly data. To verify the included [fire list](../data/west_US_fires_1984_2020.txt) and download the map layers, run `python src/postprocessing/download_plot_data.py` from the repository root. The [script](../src/postprocessing/download_plot_data.py) saves the map layers in `data/local/maps/`. For a manual download, keep the four files for each EPA layer together.
 
 | Download | Use |
 | --- | --- |

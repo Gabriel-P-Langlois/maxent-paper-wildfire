@@ -325,12 +325,12 @@ def plot_model(prior_xarr, lat_long_fire_grid, model, title, colorbar):
             norm_prob_xarr= norm_prob_xarr/norm_prob_xarr.sum()
 
             CS= ax.pcolormesh(lat_long_fire_grid[0], lat_long_fire_grid[1], np.log10(norm_prob_xarr), vmin= -5.05, vmax= -3.55, cmap=plt.cm.inferno) #
-            ax.set_title(r'$ t/t_{\rm max} =%.2f$'%llmax_arr[lindx], fontsize= 26);
+            ax.set_title(r'$ t/t_{\rm max} =%.2f$'%llmax_arr[lindx], fontsize= 29);
             lindx+= 1
 
             gl= ax.gridlines(draw_labels=True);
-            gl.xlabel_style = {'size': 22, 'color': 'black'}
-            gl.ylabel_style = {'size': 22, 'color': 'black'}
+            gl.xlabel_style = {'size': 24, 'color': 'black'}
+            gl.ylabel_style = {'size': 24, 'color': 'black'}
             gl.top_labels = False
             gl.right_labels = False
             if i == 0:
@@ -342,8 +342,9 @@ def plot_model(prior_xarr, lat_long_fire_grid, model, title, colorbar):
                 cax= fig.add_axes([ax.get_position().x1+0.12,ax.get_position().y0 + 0.08,0.02,ax.get_position().height + 0.24])
                 cbar= fig.colorbar(CS, cax= cax)
                 CS.set_clim(-5.05, -3.55)
-                cbar.set_label(r'${\rm log}_{10} \, (p_{\rm predicted}/p_{\rm prior})$', labelpad= 30, rotation= 270, fontsize= 22)
-    plt.suptitle(title, fontsize=28)
+                cbar.ax.tick_params(labelsize=20)
+                cbar.set_label(r'$\log_{10}(r_j/\sum_k r_k)$', labelpad= 56, rotation= 270, fontsize= 25)
+    plt.suptitle(title, fontsize=31)
     plt.savefig(plot_dir / f'{model}.png', bbox_inches='tight', dpi=200)
 
 

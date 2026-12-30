@@ -1,0 +1,18 @@
+% Step 5, timings.csv, meanSeconds. All five path times include setup.
+\begin{table}[htbp]
+\centering
+\small
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Model & STRUCTMAXENT2 & \shortstack[r]{Forward-backward\\splitting} & NPDHG \\
+\midrule
+Elastic net ($\alpha=0.95$) & 2976.35 & 2294.37 & \textbf{319.65} \\
+Elastic net ($\alpha=0.40$) & 559.18 & 583.13 & \textbf{56.77} \\
+Non-overlapping group lasso & N/A & 1242.62 & \textbf{197.63} \\
+$\ell_{\infty}$-regularization & N/A & 1301.29 & \textbf{625.76} \\
+\bottomrule
+\end{tabular}
+\caption{Mean time in seconds for a full regularization path over five runs on one computational thread (Apple M3). Times include setup.}
+\label{tab:numres1}
+\end{table}

@@ -1,0 +1,33 @@
+% Step 4.3c, sol_w(:,141) in the two elastic net w_sol files.
+\begin{table}[htbp]
+\centering
+\begin{tabular}{@{}llll@{}}
+\toprule
+Feature group & $\alpha=0.95$ & \multicolumn{2}{c}{$\alpha=0.05$} \\
+\midrule
+Fire weather & Tmax & Tmax & VPD \\
+ & Prec & Prec & Tmin \\
+ & Wind & Wind & $\mathrm{VPD}_{\mathrm{max3}}$ \\
+ & FM1000 & FM1000 & $\mathrm{VPD}_{\mathrm{max7}}$ \\
+ & $\mathrm{Tmin}_{\mathrm{max3}}$ & $\mathrm{Tmin}_{\mathrm{max3}}$ & $\mathrm{Tmax}_{\mathrm{max3}}$ \\
+ & Lightning & Lightning & $\mathrm{Tmax}_{\mathrm{max7}}$ \\
+ &  & $\mathrm{Tmin}_{\mathrm{max7}}$ & $\mathrm{SWE}_{\mathrm{max}}$ \\
+\midrule
+Topography & Slope & Slope & Southness \\
+ & Southness &  &  \\
+\midrule
+Vegetation & Grassland & Biomass & Forest \\
+ &  & Shrub &  \\
+\midrule
+Human & Camp\_dist & Camp\_dist & Road\_dist \\
+ & Camp\_num & Camp\_num &  \\
+ & Urban & Urban &  \\
+ & Popdensity & Popdensity &  \\
+\midrule
+Antecedent & $\mathrm{AvgPrec}_{\mathrm{2mo}}$ & $\mathrm{AvgPrec}_{\mathrm{2mo}}$ & $\mathrm{AntPrec}_{\mathrm{lag2}}$ \\
+ & $\mathrm{AvgVPD}_{\mathrm{3mo}}$ & $\mathrm{AntPrec}_{\mathrm{lag1}}$ &  \\
+\bottomrule
+\end{tabular}
+\caption{Features with nonzero coefficients at the end of each elastic net path ($t/t_{\max}=0.05$).}
+\label{tab:feature_selection}
+\end{table}

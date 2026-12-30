@@ -122,13 +122,13 @@ The benchmark saves the path records, log and `timings.csv` in a dated directory
 
 ## Regenerate the paper figures and tables
 
-To reproduce Figures 1–4 and Tables 1–2 without running MATLAB, download `maxent-wildfire-results.zip` and `maxent-wildfire-results.zip.sha256` from the [GitHub release](https://github.com/Gabriel-P-Langlois/MaxEntWildfire/releases) for your version. Save both files in the repository root. On macOS or Linux, verify the SHA-256 checksum and extract the archive there.
+The [results directory](results/) contains the figures, tables, fit records and benchmarks. You can regenerate Tables 1–2 directly from these files. To regenerate Figures 1–4 without running MATLAB, download `maxent-wildfire-results.zip` and `maxent-wildfire-results.zip.sha256` from the [GitHub release](https://github.com/Gabriel-P-Langlois/MaxEntWildfire/releases) for your version. Save both files in the repository root. On macOS or Linux, verify the SHA-256 checksum and extract the archive there.
 
 ```sh
 shasum -a 256 -c maxent-wildfire-results.zip.sha256 && unzip -n maxent-wildfire-results.zip
 ```
 
-The archive restores the six fits under `results/fits/` and the 50 benchmark records and `timings.csv` under `results/benchmarks/`. The `-n` option preserves existing files. The [figure script](src/postprocessing/generate_figures.py) reads the fits. The [table script](src/postprocessing/generate_tables.py) reads the saved coefficients, [feature index](data/features.csv) and benchmark timings. Neither script needs the 3.7 GB climate file.
+The archive adds one `probabilities.mat` file to each of the six model directories under `results/fits/`. The `-n` option preserves existing files. The [figure script](src/postprocessing/generate_figures.py) reads the fits. The [table script](src/postprocessing/generate_tables.py) reads the saved coefficients, [feature index](data/features.csv) and benchmark timings. Neither script needs the 3.7 GB climate file.
 
 The [Python dependencies](requirements.txt) were tested with Python 3.12. From a terminal on macOS or Linux, run
 
@@ -138,7 +138,7 @@ source .venv/bin/activate
 python -m pip install -r requirements.txt
 ```
 
-For the figures, the [download script](src/postprocessing/download_plot_data.py) saves the [1984–2020 fire list](https://raw.githubusercontent.com/jtbuch/smlfire1.0/a3f2e30ca5928aabdcdda1d30900aefd33a6cf57/data/west_US_fires_1984_2020.txt) in `data/` and the [EPA Level III ecoregions](https://www.epa.gov/eco-research/level-iii-and-iv-ecoregions-continental-united-states) and [Natural Earth](https://www.naturalearthdata.com/) layers in `data/local/maps/`. It checks new and existing files against the manifest. The tables need no map data.
+For the figures, the [download script](src/postprocessing/download_plot_data.py) verifies the included [1984–2020 fire list](data/west_US_fires_1984_2020.txt) and downloads the [EPA Level III ecoregions](https://www.epa.gov/eco-research/level-iii-and-iv-ecoregions-continental-united-states) and [Natural Earth](https://www.naturalearthdata.com/) layers in `data/local/maps/`. It checks new and existing files against the manifest. The tables need no map data.
 
 ```sh
 python src/postprocessing/download_plot_data.py
