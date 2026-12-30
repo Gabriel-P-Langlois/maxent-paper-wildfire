@@ -1,5 +1,7 @@
 # Comparison with the [published paper](https://doi.org/10.3390/e26080691)
 
+Section 5.2 normalizes the empirical distribution over 18 regions. SMLFire assigns [code 0](wildfire-data.md#read-the-region-codes) to grid cells that fall outside those regions. The [MATLAB loader](../src/data_processing/prepare_wildfire_data.m#L98-L117) weights these cells as a separate group. They receive 1.6148% of the empirical probability mass.
+
 For linear NPDHG, Section 5.3 gives $\gamma_{H^\ast}=1-\alpha$ for the elastic net. This is the strong convexity constant of $H$. The [solver](../src/optimization_algorithms/solve_maxent.m#L18) uses the smoothness constant of $H^\ast$ in equation (19), namely $\gamma_{H^\ast}=1/(1-\alpha)$. Thus $\sigma=\tau/[t(1-\alpha)]$ for $\alpha=0.40,0.15,0.05$.
 
 The group lasso stopping inequality in Section 5.3 omits the factor $\sqrt{m_g}$ in equation (23). For a group of size $m_g$, the [code](../src/optimization_algorithms/convergence_criteria/convergence_criterion_nogl.m#L22) divides the feature discrepancy by $t\sqrt{m_g}$ and checks the direction of each nonzero block. For all three penalties, the [solvers](../src/optimization_algorithms/convergence_criteria/) check both the scaled subgradient error and the Gibbs probability error in the 1-norm against $10^{-5}$.

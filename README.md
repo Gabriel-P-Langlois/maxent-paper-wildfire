@@ -65,6 +65,8 @@ The corresponding probabilities are proportional to $p_{\mathrm{prior}}(j)\exp((
 
 ## Download the wildfire data
 
+The [data guide](docs/wildfire-data.md) describes the monthly fire counts, 35 predictors and region codes for 1984–2020. The [standalone MATLAB example](examples/read_wildfire_months.m) reads any or all of the 444 months from the unscaled file without running MaxEnt. See the [extraction instructions](docs/wildfire-data.md#read-the-data-in-matlab) after downloading the file.
+
 The fits and benchmarks use two HDF5 files. The repository includes the [monthly prior](data/pred_fire_masked_prob_all_mons.h5). Download the [unscaled climate and fire data](https://zenodo.org/records/7277980/files/clim_fire_freq_12km_w2020_data.h5?download=1) (3.7 GB) from [SMLFire1.0](https://zenodo.org/records/7277980) into `data/local/`. From a terminal, run
 
 ```sh
